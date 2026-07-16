@@ -1,0 +1,3423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dcheira Score v2 — Calculateur Avancé</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --navy:#0D1B2A;--teal:#0E7C7B;--teal2:#C8E6E5;--amber:#F4A261;
+  --white:#FFFFFF;--off:#F0F4F8;--mid:#1B3A4B;--gray:#8FA3B1;
+  --green:#2D9B6F;--gbg:rgba(45,155,111,0.12);
+  --red:#E63946;--rbg:rgba(230,57,70,0.1);
+  --abg:rgba(244,162,97,0.12);--tbg:rgba(14,124,123,0.12);
+  --border:rgba(255,255,255,0.08);--card:rgba(255,255,255,0.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--navy);color:var(--white);min-height:100vh;font-size:14px}
+
+/* ── HEADER ── */
+header{background:#0D1B2A;border-bottom:1px solid var(--teal);padding:0 1.5rem;position:sticky;top:0;z-index:200}
+.hdr{max-width:1300px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:58px;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.logo-name{font-size:17px;font-weight:800;color:var(--amber);letter-spacing:-0.02em}
+.logo-sub{font-size:10px;color:var(--gray)}
+nav{display:flex;gap:3px;flex-wrap:wrap}
+nav button{background:none;border:none;color:var(--gray);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;transition:all .15s;white-space:nowrap}
+nav button:hover{background:rgba(255,255,255,0.06);color:var(--white)}
+nav button.active{background:var(--teal);color:var(--white)}
+
+/* ── LAYOUT ── */
+.page{max-width:1300px;margin:0 auto;padding:1.5rem}
+.view{display:none}.view.active{display:block}
+
+/* ── COMPONENTS ── */
+.sec-title{font-size:11px;font-weight:700;color:var(--teal);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.75rem;display:flex;align-items:center;gap:8px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.card-t{border-left:3px solid var(--teal)}
+.card-a{border-left:3px solid var(--amber)}
+.card-g{border-left:3px solid var(--green)}
+.card-r{border-left:3px solid var(--red)}
+.pill{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600}
+.pill-t{background:var(--tbg);color:var(--teal2);border:1px solid rgba(14,124,123,.3)}
+.pill-a{background:var(--abg);color:var(--amber);border:1px solid rgba(244,162,97,.3)}
+.pill-g{background:var(--gbg);color:#6DD4A0;border:1px solid rgba(45,155,111,.3)}
+.pill-r{background:var(--rbg);color:#F08080;border:1px solid rgba(230,57,70,.3)}
+
+/* ── GRID ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem}
+@media(max-width:800px){.g2,.g3,.g4{grid-template-columns:1fr}}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{border:2px dashed rgba(14,124,123,.4);border-radius:16px;padding:2.5rem;text-align:center;cursor:pointer;transition:all .2s;background:var(--tbg)}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--teal);background:rgba(14,124,123,.18)}
+.upload-icon{font-size:3rem;margin-bottom:.75rem;opacity:.7}
+.upload-title{font-size:16px;font-weight:700;color:var(--teal2);margin-bottom:.4rem}
+.upload-sub{font-size:12px;color:var(--gray)}
+input[type=file]{display:none}
+
+/* ── TABLE ── */
+.tbl-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead tr{background:var(--mid)}
+thead th{padding:10px 8px;text-align:center;font-size:10px;font-weight:700;color:var(--teal2);letter-spacing:.06em;white-space:nowrap}
+thead th:nth-child(2){text-align:left}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s}
+tbody tr:hover{background:rgba(14,124,123,.05)}
+tbody tr:last-child{border:none}
+td{padding:8px;text-align:center;color:#C8D8E4;white-space:nowrap}
+td:nth-child(2){text-align:left}
+.td-name{font-weight:700;color:var(--white);font-size:12px}
+.td-pos{font-size:9px;font-weight:700;padding:2px 5px;border-radius:3px;background:var(--tbg);color:var(--teal2)}
+.td-input{background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:5px;color:var(--white);padding:4px 6px;width:64px;font-size:12px;text-align:center}
+.td-input:focus{outline:none;border-color:var(--teal)}
+.icpj-bar{display:flex;align-items:center;gap:5px;min-width:90px}
+.icpj-bg{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.icpj-fill{height:100%;border-radius:3px}
+.icpj-val{font-size:11px;font-weight:700;min-width:34px}
+
+/* ── GRILLE D'OBSERVATION ── */
+.obs-header{display:grid;grid-template-columns:160px repeat(14,1fr);gap:2px;background:var(--mid);border-radius:8px 8px 0 0;padding:6px 8px;font-size:9px;font-weight:700;color:var(--teal2);letter-spacing:.05em;text-align:center;overflow-x:auto}
+.obs-row{display:grid;grid-template-columns:160px repeat(14,1fr);gap:2px;padding:4px 8px;border-bottom:1px solid var(--border);align-items:center;overflow-x:auto}
+.obs-row:hover{background:rgba(14,124,123,.04)}
+.obs-name{font-size:11px;font-weight:600;color:var(--white)}
+.obs-cell input{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:4px;color:var(--white);padding:3px 4px;font-size:11px;text-align:center}
+.obs-cell input:focus{outline:none;border-color:var(--teal)}
+.obs-score{font-size:11px;font-weight:700;text-align:center}
+
+/* ── PROOF MATH ── */
+.proof-block{background:rgba(0,0,0,.35);border:1px solid var(--border);border-radius:10px;padding:1.25rem;font-family:'Courier New',monospace;font-size:12px;color:#A8D8D8;line-height:2;margin:1rem 0;overflow-x:auto}
+.proof-block .kw{color:var(--amber);font-weight:700}
+.proof-block .val{color:#6DD4A0;font-weight:700}
+.proof-block .dim{color:var(--teal2)}
+.proof-block .eq{color:#F4D03F}
+.proof-block .sep{color:rgba(255,255,255,.2);display:block;margin:.2rem 0}
+.proof-title{font-size:14px;font-weight:700;color:var(--amber);margin-bottom:.5rem;display:flex;align-items:center;gap:8px}
+.proof-badge{background:var(--abg);color:var(--amber);border:1px solid rgba(244,162,97,.3);padding:2px 8px;border-radius:4px;font-size:10px;font-family:'Segoe UI',sans-serif;font-weight:700}
+
+/* ── STATS RESULT ── */
+.stat-big{text-align:center;padding:1.5rem;background:var(--tbg);border:1px solid rgba(14,124,123,.3);border-radius:12px}
+.stat-big .v{font-size:3rem;font-weight:900;color:var(--amber);line-height:1}
+.stat-big .l{font-size:11px;color:var(--gray);margin-top:4px}
+
+/* ── STEP INDICATOR ── */
+.steps{display:flex;gap:0;margin-bottom:1.5rem;border-bottom:1px solid var(--border)}
+.step{padding:8px 16px;cursor:pointer;font-size:12px;font-weight:500;color:var(--gray);border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.step.done{color:var(--green)}
+.step.active{color:var(--teal);border-bottom-color:var(--teal)}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;transition:all .15s}
+.btn-primary{background:var(--teal);color:var(--white)}
+.btn-primary:hover{background:#0D6A69}
+.btn-amber{background:var(--amber);color:var(--navy)}
+.btn-amber:hover{background:var(--amber-dark,#C47B3A)}
+.btn-outline{background:none;border:1px solid var(--border);color:var(--gray)}
+.btn-outline:hover{border-color:var(--teal);color:var(--teal2)}
+.btn-danger{background:var(--rbg);border:1px solid rgba(230,57,70,.4);color:#F08080}
+.btn-big{padding:12px 28px;font-size:14px;border-radius:10px}
+
+/* ── FORMULA BOX ── */
+.fml{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:8px;padding:1rem;font-family:monospace;font-size:12px;color:#A8D8D8;line-height:1.9;margin:.5rem 0}
+.fml span{color:var(--amber);font-weight:700}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--teal);color:var(--white);padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;opacity:0;transition:opacity .3s;z-index:999;pointer-events:none}
+#toast.show{opacity:1}
+
+/* ── LEGEND ── */
+.legend-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:12px;color:var(--gray)}
+.legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* ── ANALYSE & PÉRIODISATION ── */
+.profile-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1rem}
+@media(max-width:900px){.profile-grid{grid-template-columns:repeat(2,1fr)}}
+.dim-card{border-radius:10px;padding:1rem;text-align:center;border:1px solid var(--border)}
+.dim-card .dc-val{font-size:2.2rem;font-weight:900;line-height:1}
+.dim-card .dc-name{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:4px;margin-bottom:6px}
+.dim-card .dc-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:6px}
+.dim-card .dc-fill{height:100%;border-radius:3px}
+.dim-card .dc-tag{font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;margin-top:6px;display:inline-block}
+
+.analysis-section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.analysis-section h3{font-size:14px;font-weight:700;margin-bottom:.75rem;display:flex;align-items:center;gap:8px}
+.analysis-text{font-size:13px;color:#C8D8E4;line-height:1.8}
+.analysis-text strong{color:var(--white)}
+.analysis-text em{color:var(--amber)}
+
+.problem-item{display:flex;gap:10px;margin-bottom:.75rem;padding:.75rem;background:rgba(230,57,70,.06);border:1px solid rgba(230,57,70,.15);border-radius:8px}
+.problem-icon{font-size:18px;flex-shrink:0}
+.problem-text{font-size:12.5px;color:#F08080;line-height:1.7}
+.problem-text strong{color:var(--white);font-size:13px}
+
+.force-item{display:flex;gap:10px;margin-bottom:.75rem;padding:.75rem;background:rgba(45,155,111,.06);border:1px solid rgba(45,155,111,.15);border-radius:8px}
+.force-text{font-size:12.5px;color:#6DD4A0;line-height:1.7}
+.force-text strong{color:var(--white);font-size:13px}
+
+.week-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-top:1rem}
+@media(max-width:1000px){.week-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.week-grid{grid-template-columns:1fr}}
+
+.week-card{border-radius:12px;border:1px solid var(--border);overflow:hidden}
+.week-header{padding:.75rem 1rem;display:flex;align-items:center;gap:8px}
+.week-num{font-size:11px;font-weight:700;letter-spacing:.06em;color:rgba(255,255,255,.6)}
+.week-title{font-size:13px;font-weight:700;color:var(--white)}
+.week-body{padding:.75rem 1rem;background:var(--card)}
+.day-row{display:flex;gap:6px;align-items:flex-start;margin-bottom:.6rem;padding-bottom:.6rem;border-bottom:1px solid var(--border);font-size:11.5px}
+.day-row:last-child{border:none;margin:0;padding:0}
+.day-label{font-weight:700;color:var(--teal2);min-width:36px;flex-shrink:0;font-size:10px;text-transform:uppercase;letter-spacing:.05em;padding-top:1px}
+.day-content{color:#C8D8E4;line-height:1.6;flex:1}
+.day-content strong{color:var(--white)}
+.intensity-dots{display:flex;gap:3px;margin-top:3px}
+.dot{width:8px;height:8px;border-radius:50%}
+.dot-on{background:var(--teal)}
+.dot-off{background:rgba(255,255,255,.1)}
+
+.kpi-target{display:flex;justify-content:space-between;align-items:center;padding:.5rem .75rem;background:rgba(14,124,123,.08);border:1px solid rgba(14,124,123,.2);border-radius:6px;margin-bottom:.5rem;font-size:12px}
+.kpi-target span:first-child{color:var(--gray)}
+.kpi-target span:last-child{font-weight:700;color:var(--teal2)}
+
+.sofa-compare{display:flex;align-items:center;gap:.75rem;padding:.75rem 1rem;background:rgba(230,57,70,.06);border:1px solid rgba(230,57,70,.15);border-radius:10px;margin:.75rem 0}
+.sofa-val{text-align:center}
+.sofa-val .sv{font-size:1.6rem;font-weight:800}
+.sofa-val .sl{font-size:10px;color:var(--gray)}
+.sofa-arrow{font-size:1.2rem;color:var(--red)}
+.sofa-ecart{text-align:center;flex:1}
+.sofa-ecart .se{font-size:1.2rem;font-weight:800;color:#F08080}
+.sofa-ecart .sel{font-size:10px;color:var(--gray)}
+/* ── END ANALYSE ── */
+
+
+/* ── OBSERVATION LIVE ── */
+.live-header{background:linear-gradient(135deg,#C0392B,#922B21);border-radius:12px;padding:1rem 1.5rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
+.live-title{font-size:18px;font-weight:800;color:#fff;display:flex;align-items:center;gap:8px}
+.live-dot{width:12px;height:12px;border-radius:50%;background:#ff4444;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+.live-badge{background:rgba(255,255,255,.15);color:#fff;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.08em}
+
+.phase-tabs{display:flex;gap:6px;margin-bottom:1rem;background:var(--mid);border-radius:10px;padding:6px}
+.ptab{flex:1;padding:8px 12px;border:none;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600;color:var(--gray);background:none;transition:all .2s;text-align:center}
+.ptab.active{background:var(--teal);color:#fff}
+.ptab:hover:not(.active){color:var(--white)}
+.phase{display:none}.phase.active{display:block}
+
+.formation-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-bottom:1rem}
+.player-slot{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.6rem;text-align:center;cursor:pointer;transition:all .15s}
+.player-slot:hover{border-color:var(--teal)}
+.player-slot.filled{background:rgba(14,124,123,.12);border-color:var(--teal)}
+.player-slot.selected{background:var(--teal);border-color:var(--teal)}
+.player-slot .ps-num{font-size:10px;color:var(--gray);margin-bottom:2px}
+.player-slot .ps-name{font-size:11px;font-weight:700;color:var(--white)}
+.player-slot .ps-pos{font-size:9px;color:var(--teal2)}
+
+.pitch{background:linear-gradient(180deg,#1a5c1a 0%,#1e7a1e 50%,#1a5c1a 100%);border-radius:12px;border:2px solid rgba(255,255,255,.3);padding:1rem;position:relative;min-height:420px;margin-bottom:1rem;overflow:hidden}
+.pitch-lines{position:absolute;inset:0;pointer-events:none}
+.pitch-player{position:absolute;transform:translate(-50%,-50%);cursor:pointer;z-index:2}
+.pitch-player .pp-dot{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;transition:all .2s}
+.pitch-player .pp-name{font-size:9px;color:#fff;text-align:center;margin-top:2px;text-shadow:0 1px 2px rgba(0,0,0,.8);white-space:nowrap}
+.pitch-player.selected .pp-dot{border-color:#FFD700;box-shadow:0 0 12px #FFD700;transform:scale(1.2)}
+
+.action-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:1rem}
+.action-btn{padding:.75rem .5rem;border:none;border-radius:8px;cursor:pointer;font-size:11px;font-weight:700;color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px;transition:all .2s}
+.action-btn:hover{transform:translateY(-2px);opacity:.9}
+.action-btn:active{transform:scale(.95)}
+.action-btn .ab-ico{font-size:20px}
+.action-btn .ab-cnt{font-size:16px;font-weight:900;margin-top:2px}
+
+.action-log{max-height:280px;overflow-y:auto;border:1px solid var(--border);border-radius:8px}
+.action-log-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px}
+.action-log-row:last-child{border:none}
+.action-log-row .alr-time{color:var(--amber);font-weight:700;min-width:36px;font-family:monospace}
+.action-log-row .alr-player{color:var(--white);font-weight:600;min-width:80px}
+.action-log-row .alr-action{color:var(--teal2);flex:1}
+.action-log-row .alr-del{color:var(--red);cursor:pointer;padding:0 4px}
+
+.stat-live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem;margin-bottom:1rem}
+.stat-live-card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.75rem;text-align:center}
+.stat-live-card .slc-val{font-size:1.6rem;font-weight:900;color:var(--amber)}
+.stat-live-card .slc-label{font-size:10px;color:var(--gray);margin-top:2px}
+
+.player-live-row{display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;background:var(--card);border:1px solid var(--border);border-radius:8px;margin-bottom:.4rem}
+.plr-name{font-size:12px;font-weight:700;color:var(--white);min-width:130px}
+.plr-bars{flex:1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.plr-stat{display:flex;flex-direction:column;align-items:center;min-width:44px}
+.plr-stat .ps-v{font-size:13px;font-weight:700}
+.plr-stat .ps-l{font-size:9px;color:var(--gray)}
+.plr-danger{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;margin-left:auto}
+
+.timer-display{font-family:monospace;font-size:2rem;font-weight:900;color:var(--amber);text-align:center;margin:.5rem 0}
+.half-btn{padding:6px 14px;border:1px solid var(--border);border-radius:6px;background:none;color:var(--gray);cursor:pointer;font-size:11px;font-weight:600}
+.half-btn.active{background:var(--red);border-color:var(--red);color:#fff}
+/* ── END LIVE ── */
+
+
+/* ── STATS TABS ── */
+.stab{display:none}.stab.active{display:block}
+.heatmap-wrap{position:relative;display:inline-block}
+.rating-badge{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;font-size:1.3rem;font-weight:900;border:3px solid}
+.rating-trend{font-size:11px;font-weight:700;padding:2px 6px;border-radius:10px}
+.notation-row{display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;background:var(--card);border:1px solid var(--border);border-radius:8px;margin-bottom:.4rem;flex-wrap:wrap}
+.analysis-finding{background:var(--card);border-left:3px solid var(--teal);border-radius:0 8px 8px 0;padding:.75rem 1rem;margin-bottom:.6rem}
+.analysis-finding.warn{border-left-color:var(--amber)}
+.analysis-finding.danger{border-left-color:var(--red)}
+.analysis-finding.good{border-left-color:var(--green)}
+.analysis-finding h4{font-size:13px;font-weight:700;color:var(--white);margin-bottom:3px}
+.analysis-finding p{font-size:12px;color:var(--gray);line-height:1.6}
+.match-score-big{text-align:center;padding:1.5rem;background:linear-gradient(135deg,rgba(14,124,123,.2),rgba(27,58,75,.4));border:1px solid var(--teal);border-radius:16px;margin-bottom:1rem}
+.match-score-big .msb-val{font-size:4rem;font-weight:900;color:var(--amber);line-height:1}
+.match-score-big .msb-label{font-size:12px;color:var(--gray);margin-top:4px}
+/* ── END STATS TABS ── */
+
+
+/* ── CONSIGNES & DASHBOARD ── */
+.consigne-card{border-radius:12px;overflow:hidden;margin-bottom:.75rem}
+.consigne-header{padding:.75rem 1rem;display:flex;align-items:center;gap:10px}
+.consigne-body{padding:1rem;background:var(--card)}
+.consigne-tag{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:10px;margin-left:auto}
+.consigne-target{display:flex;align-items:flex-start;gap:.75rem;padding:.5rem .75rem;background:rgba(255,255,255,.03);border-radius:7px;margin-bottom:.4rem;font-size:12px}
+.consigne-target-ico{font-size:16px;flex-shrink:0;margin-top:1px}
+.consigne-target-txt strong{display:block;color:var(--white);font-size:12.5px;margin-bottom:1px}
+.consigne-target-txt span{color:var(--gray)}
+
+.db-section{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:1rem}
+.db-section-header{padding:.75rem 1.25rem;background:var(--mid);display:flex;align-items:center;justify-content:space-between}
+.db-section-title{font-size:13px;font-weight:700;color:var(--white);display:flex;align-items:center;gap:8px}
+.db-section-body{padding:1rem}
+
+.db-player-row{display:grid;grid-template-columns:180px 80px 80px 80px 80px 80px 1fr;gap:.5rem;align-items:center;padding:.5rem .75rem;border-bottom:1px solid var(--border);font-size:12px}
+.db-player-row:last-child{border:none}
+.db-player-row.header{background:var(--mid);font-size:10px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.06em}
+
+.db-badge{display:inline-flex;align-items:center;justify-content:center;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700}
+.priority-urgent{background:rgba(230,57,70,.2);color:#F08080;border:1px solid rgba(230,57,70,.3)}
+.priority-watch{background:rgba(244,162,97,.2);color:var(--amber);border:1px solid rgba(244,162,97,.3)}
+.priority-ok{background:rgba(45,155,111,.2);color:#6DD4A0;border:1px solid rgba(45,155,111,.3)}
+
+.action-priority{display:flex;gap:8px;padding:.6rem .75rem;background:rgba(255,255,255,.03);border-radius:7px;margin-bottom:.4rem;align-items:flex-start}
+.ap-num{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0;margin-top:1px}
+.ap-txt strong{display:block;font-size:12.5px;color:var(--white)}
+.ap-txt span{font-size:11px;color:var(--gray)}
+
+@media print {
+  nav, .phase-tabs, #stab-consignes .card:first-child,
+  button, .btn, .export-bar { display:none !important; }
+  .db-section { break-inside:avoid; }
+  body { background: white !important; color: black !important; }
+}
+/* ── END CONSIGNES & DASHBOARD ── */
+
+</style>
+</head>
+<body>
+
+<header>
+<div class="hdr">
+  <div class="logo">
+    <div>
+      <div class="logo-name">Dcheira Score v2</div>
+      <div class="logo-sub">Calculateur avancé · Olympique Dcheira · Botola Pro 2025/2026</div>
+    </div>
+  </div>
+  <nav>
+    <button class="active" onclick="showV('import')">① Import Excel</button>
+    <button onclick="showV('grille')">② Grille d'observation</button>
+    <button onclick="showV('calcul')">③ Calcul ICPJ</button>
+    <button onclick="showV('preuve')">④ Preuve mathématique</button>
+    <button onclick="showV('resultats')">⑤ Résultats</button>
+    <button onclick="showV('analyse')">⑥ Analyse &amp; Périodisation</button>
+    <button onclick="showV('live')">⑦ Observation Live 🔴</button>
+  </nav>
+</div>
+</header>
+
+<div class="page">
+
+<!-- ═══════════ VUE 1 : IMPORT ═══════════ -->
+<div class="view active" id="view-import">
+  <div class="sec-title">Étape 1 — Importer vos données joueurs</div>
+
+  <div class="g2" style="margin-bottom:1rem">
+    <div>
+      <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()"
+        ondragover="event.preventDefault();this.classList.add('drag')"
+        ondragleave="this.classList.remove('drag')"
+        ondrop="handleDrop(event)">
+        <div class="upload-icon">📊</div>
+        <div class="upload-title">Glisser votre fichier Excel ici</div>
+        <div class="upload-sub">ou cliquer pour choisir · Format .xlsx · .xls</div>
+        <div class="upload-sub" style="margin-top:8px;color:var(--teal2)">Colonnes attendues : Joueur, Poste, Min/M, Récup, DA%, Interc, Dég, HJ, Prec%, Drib%, PK, TC, Err, Faut, Cart_J, Cart_R, Sofa</div>
+      </div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="handleFile(this.files[0])">
+    </div>
+    <div>
+      <div class="card card-t" style="margin-bottom:.75rem">
+        <div class="sec-title">Format attendu du fichier Excel</div>
+        <div class="tbl-wrap" style="margin-top:.5rem">
+          <table>
+            <thead><tr><th>Colonne</th><th style="text-align:left">Description</th><th>Unité</th></tr></thead>
+            <tbody id="format-table"></tbody>
+          </table>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-amber" onclick="downloadTemplate()">⬇ Télécharger le modèle Excel vide</button>
+        <button class="btn btn-outline" onclick="loadDemo()">▶ Charger les données Dcheira (démo)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="import-preview" style="display:none">
+    <div class="sec-title">Aperçu — données importées</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr id="preview-head"></tr></thead>
+        <tbody id="preview-body"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:.75rem;align-items:center">
+      <button class="btn btn-primary btn-big" onclick="goTo('grille')">✓ Valider et aller à la grille d'observation →</button>
+      <span id="import-count" style="font-size:12px;color:var(--gray)"></span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ VUE 2 : GRILLE ═══════════ -->
+<div class="view" id="view-grille">
+  <div class="sec-title">Étape 2 — Grille d'observation terrain (à remplir match par match)</div>
+  <div class="card" style="margin-bottom:1rem">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:.75rem">
+      <div>
+        <p style="color:var(--gray);font-size:13px;margin-bottom:.5rem">Saisissez les valeurs directement dans la grille. Les indicateurs inversés (↓) sont ceux pour lesquels une valeur <strong style="color:var(--amber)">basse est meilleure</strong>.</p>
+        <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+          <div class="legend-row"><div class="legend-dot" style="background:var(--teal)"></div>Dimension Physique</div>
+          <div class="legend-row"><div class="legend-dot" style="background:var(--amber)"></div>Dimension Tactique</div>
+          <div class="legend-row"><div class="legend-dot" style="background:#6DD4A0"></div>Dimension Technique</div>
+          <div class="legend-row"><div class="legend-dot" style="background:#F08080"></div>Dim. Comportementale (↓)</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-outline" onclick="clearGrid()">🗑 Vider la grille</button>
+        <button class="btn btn-primary" onclick="goTo('calcul')">Calculer l'ICPJ →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="grille-container" style="overflow-x:auto"></div>
+</div>
+
+<!-- ═══════════ VUE 3 : CALCUL ═══════════ -->
+<div class="view" id="view-calcul">
+  <div class="sec-title">Étape 3 — Calcul mathématique ICPJ</div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <div class="proof-title">Formules de normalisation min-max <span class="proof-badge">Méthode ICPJ</span></div>
+    <div class="fml">
+<span>Indicateur positif :</span>   X_norm = (X − X_min) / (X_max − X_min) × 10
+<span>Indicateur inversé :</span>   X_norm = (X_max − X) / (X_max − X_min) × 10  [HJ, Err, Faut, Cart_J, Cart_R]
+
+<span>IPhys</span> = (min_m_n + récup_n + DA_n + interc_n + dég_n) / 5
+<span>ITact</span> = (interc_n + dég_n + HJ_inv_n) / 3
+<span>ITech</span> = (prec_n + drib_n + PK_n + TC_n) / 4
+<span>IMen </span> = (err_inv_n + faut_inv_n + cartJ_inv_n + cartR_inv_n) / 4
+
+<span>ICPJ </span> = 0,20×IPhys + 0,30×ITact + 0,40×ITech + 0,10×IMen
+<span>ICPJ%</span> = (ICPJ − ICPJ_min) / (ICPJ_max − ICPJ_min) × 100
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-amber btn-big" onclick="runCalc()">⚡ Lancer le calcul mathématique</button>
+      <button class="btn btn-outline" onclick="goTo('preuve')">Voir la preuve mathématique détaillée →</button>
+    </div>
+  </div>
+
+  <div id="calcul-result" style="display:none">
+    <div class="sec-title">Min-Max du corpus — valeurs de référence</div>
+    <div class="tbl-wrap" style="margin-bottom:1rem">
+      <table><thead><tr id="mm-head"></tr></thead><tbody id="mm-body"></tbody></table>
+    </div>
+    <div class="sec-title">Résultats — sous-indices normalisés</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th style="text-align:left">Joueur</th><th>Pos.</th>
+            <th style="color:#6DD4A0">IPhys</th><th style="color:var(--amber)">ITact</th>
+            <th style="color:var(--teal2)">ITech</th><th style="color:#F08080">IMen</th>
+            <th style="color:var(--amber)">ICPJ/10</th><th>ICPJ%</th><th>Sofa</th><th>Écart</th>
+          </tr>
+        </thead>
+        <tbody id="calcul-body"></tbody>
+      </table>
+    </div>
+    <div style="margin-top:1rem;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="goTo('preuve')">📐 Voir la preuve mathématique →</button>
+      <button class="btn btn-outline" onclick="exportResults()">⬇ Exporter les résultats Excel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ VUE 4 : PREUVE MATH ═══════════ -->
+<div class="view" id="view-preuve">
+  <div class="sec-title">Étape 4 — Preuve mathématique complète</div>
+  <div class="card" style="margin-bottom:1rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem">
+      <p style="font-size:13px;color:var(--gray)">Sélectionnez un joueur pour voir le détail complet de chaque étape de calcul.</p>
+      <div style="display:flex;align-items:center;gap:8px">
+        <label style="font-size:12px;color:var(--gray)">Joueur :</label>
+        <select id="proof-select" style="background:var(--mid);border:1px solid var(--border);color:var(--white);padding:6px 10px;border-radius:6px;font-size:13px" onchange="showProof()">
+          <option value="">— Sélectionner —</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div id="proof-content"></div>
+</div>
+
+<!-- ═══════════ VUE 5 : RÉSULTATS ═══════════ -->
+<div class="view" id="view-resultats">
+  <div class="sec-title">Étape 5 — Résultats & Dashboard</div>
+  <div class="g4" id="kpi-cards" style="margin-bottom:1.5rem"></div>
+  <div class="g2">
+    <div>
+      <div class="sec-title">Classement final ICPJ%</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>#</th><th style="text-align:left">Joueur</th><th>Pos.</th>
+            <th>ICPJ%</th><th>Sofa</th><th>Écart</th><th>Profil</th>
+          </tr></thead>
+          <tbody id="res-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="sec-title">Analyse du biais offensif Sofascore</div>
+      <canvas id="chartRes" height="300"></canvas>
+      <div class="card" style="margin-top:1rem;background:var(--rbg);border-color:rgba(230,57,70,.3)">
+        <div id="biais-analysis" style="font-size:12px;color:#F08080;line-height:1.8"></div>
+      </div>
+      <div style="margin-top:.75rem">
+        <button class="btn btn-outline" onclick="exportResults()">⬇ Exporter Excel complet</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ VUE 6 : ANALYSE & PÉRIODISATION ═══════════ -->
+<div class="view" id="view-analyse">
+  <div class="sec-title">Étape 6 — Interprétation ICPJ & Programme de périodisation tactique</div>
+
+  <div class="card" style="margin-bottom:1rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem">
+      <div>
+        <p style="font-size:13px;color:var(--gray);margin-bottom:.5rem">
+          Sélectionnez un joueur pour générer son <strong style="color:var(--white)">analyse ICPJ complète</strong>
+          et son <strong style="color:var(--amber)">programme de périodisation tactique personnalisé sur 4 semaines</strong>.
+        </p>
+        <p style="font-size:11px;color:var(--gray)">
+          Formule appliquée : <strong style="color:var(--teal2)">ICPJ = 0,20×IPhys + 0,30×ITact + 0,40×ITech + 0,10×IMen</strong>
+          &nbsp;·&nbsp; Méthode : Periodização Tática — Vítor Frade (Univ. Porto)
+        </p>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <label style="font-size:12px;color:var(--gray)">Joueur :</label>
+        <select id="analyse-select" style="background:var(--mid);border:1px solid var(--border);color:var(--white);padding:8px 14px;border-radius:8px;font-size:13px;min-width:220px" onchange="">
+          <option value="">— Sélectionner un joueur —</option>
+        </select>
+        <button class="btn btn-amber btn-big" onclick="genAnalyse()">⚡ Générer l'analyse</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="analyse-content"></div>
+</div>
+
+</div><!-- /page -->
+
+<!-- ═══════════ VUE 7 : OBSERVATION LIVE ═══════════ -->
+<div class="view" id="view-live">
+
+  <div class="live-header">
+    <div class="live-title">
+      <div class="live-dot"></div>
+      Observation Live — Terrain
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="live-badge" id="live-match-info">Match non démarré</span>
+      <button class="half-btn" id="btn-1h" onclick="setHalf(1)">1ère mi-temps</button>
+      <button class="half-btn" id="btn-2h" onclick="setHalf(2)">2ème mi-temps</button>
+      <button onclick="resetLive()" style="padding:6px 12px;border:1px solid rgba(255,255,255,.2);border-radius:6px;background:none;color:#fff;cursor:pointer;font-size:11px">🔄 Reset</button>
+    </div>
+  </div>
+
+  <!-- TIMER -->
+  <div style="text-align:center;margin-bottom:1rem">
+    <div class="timer-display" id="live-timer">00:00</div>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn btn-primary" onclick="startTimer()" id="btn-start">▶ Démarrer</button>
+      <button class="btn btn-outline" onclick="pauseTimer()" id="btn-pause">⏸ Pause</button>
+    </div>
+  </div>
+
+  <!-- PHASE TABS -->
+  <div class="phase-tabs">
+    <div class="ptab active" onclick="switchPhase(this,'phase-setup')">⚙ 1. Composition</div>
+    <div class="ptab" onclick="switchPhase(this,'phase-terrain')">🏟 2. Terrain + Actions</div>
+    <div class="ptab" onclick="switchPhase(this,'phase-stats')">📊 3. Statistiques Live</div>
+  </div>
+
+  <!-- ── PHASE 1 : COMPOSITION ── -->
+  <div class="phase active" id="phase-setup">
+    <div class="sec-title">Composition de l'équipe — 11 titulaires</div>
+
+    <!-- MATCH INFO BAR -->
+    <div class="card" style="margin-bottom:.75rem">
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div>
+          <div style="font-size:10px;color:var(--gray);margin-bottom:3px">ADVERSAIRE</div>
+          <input id="adv-name" placeholder="Ex: Raja Casablanca"
+            style="background:var(--mid);border:1px solid var(--border);color:var(--white);padding:7px 10px;border-radius:6px;font-size:13px;width:180px">
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--gray);margin-bottom:3px">DATE</div>
+          <input type="date" id="match-date"
+            style="background:var(--mid);border:1px solid var(--border);color:var(--white);padding:7px 10px;border-radius:6px;font-size:12px">
+        </div>
+        <div>
+          <div style="font-size:10px;color:var(--gray);margin-bottom:3px">SCHÉMA TACTIQUE</div>
+          <select id="formation-select"
+            style="background:var(--mid);border:1px solid var(--border);color:var(--white);padding:7px 10px;border-radius:6px;font-size:13px"
+            onchange="renderFormation()">
+            <option value="442">4-4-2</option>
+            <option value="433">4-3-3</option>
+            <option value="352">3-5-2</option>
+            <option value="4231">4-2-3-1</option>
+            <option value="532">5-3-2</option>
+            <option value="343">3-4-3</option>
+            <option value="451">4-5-1</option>
+          </select>
+        </div>
+        <div style="margin-left:auto">
+          <button class="btn btn-primary btn-big"
+            onclick="switchPhase(document.querySelector('.ptab:nth-child(2)'),'phase-terrain');buildPitch()">
+            ✓ Valider la composition →
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODE SELECTOR -->
+    <div style="display:flex;gap:6px;margin-bottom:.75rem">
+      <button class="filter-btn active" id="mode-btn-import" onclick="setLineupMode('import',this)">
+        📊 Depuis Excel importé
+      </button>
+      <button class="filter-btn" id="mode-btn-manual" onclick="setLineupMode('manual',this)">
+        ✏️ Écriture manuelle rapide
+      </button>
+      <button class="filter-btn" id="mode-btn-mixed" onclick="setLineupMode('mixed',this)">
+        🔀 Mixte (les deux)
+      </button>
+    </div>
+
+    <!-- QUICK MANUAL ENTRY (11 champs de texte) -->
+    <div id="quick-entry-panel" style="display:none;margin-bottom:1rem">
+      <div class="card card-t">
+        <div style="font-size:12px;font-weight:700;color:var(--teal2);margin-bottom:.75rem">
+          ✏️ Entrée rapide — Écris les noms directement, appuie Entrée pour passer au suivant
+        </div>
+        <div id="quick-fields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.5rem">
+          <!-- rendered by JS -->
+        </div>
+        <button class="btn btn-primary" onclick="applyQuickEntry()" style="margin-top:.75rem">
+          ✓ Appliquer les noms
+        </button>
+      </div>
+    </div>
+
+    <!-- LINEUP GRID (slots) -->
+    <div id="lineup-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.5rem"></div>
+  </div>
+
+  <!-- ── PHASE 2 : TERRAIN ── -->
+  <div class="phase" id="phase-terrain">
+    <div class="g2">
+      <div>
+        <div class="sec-title">Terrain — Sélectionner un joueur puis une action</div>
+        <div class="pitch" id="pitch-view">
+          <svg class="pitch-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <!-- terrain lines -->
+            <rect x="5" y="5" width="90" height="90" fill="none" stroke="rgba(255,255,255,.25)" stroke-width=".8"/>
+            <line x1="5" y1="50" x2="95" y2="50" stroke="rgba(255,255,255,.25)" stroke-width=".6"/>
+            <circle cx="50" cy="50" r="10" fill="none" stroke="rgba(255,255,255,.2)" stroke-width=".6"/>
+            <rect x="28" y="5" width="44" height="18" fill="none" stroke="rgba(255,255,255,.2)" stroke-width=".6"/>
+            <rect x="28" y="77" width="44" height="18" fill="none" stroke="rgba(255,255,255,.2)" stroke-width=".6"/>
+            <rect x="38" y="5" width="24" height="8" fill="none" stroke="rgba(255,255,255,.2)" stroke-width=".5"/>
+            <rect x="38" y="87" width="24" height="8" fill="none" stroke="rgba(255,255,255,.2)" stroke-width=".5"/>
+          </svg>
+          <div id="pitch-players"></div>
+        </div>
+        <div id="selected-player-info" style="display:none;background:rgba(14,124,123,.15);border:1px solid var(--teal);border-radius:8px;padding:.75rem;margin-top:.5rem">
+          <div style="font-size:13px;font-weight:700;color:var(--teal2)" id="sel-player-name">—</div>
+          <div style="font-size:11px;color:var(--gray)" id="sel-player-pos">—</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Actions — Que fait ce joueur ?</div>
+
+        <!-- Action buttons -->
+        <div class="action-pad" id="action-pad">
+          <!-- rendered by JS -->
+        </div>
+
+        <!-- Minute selector -->
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:.75rem">
+          <label style="font-size:12px;color:var(--gray)">Minute :</label>
+          <input type="number" id="action-minute" min="1" max="90" value="1"
+            style="background:var(--mid);border:1px solid var(--border);color:var(--white);padding:5px 8px;border-radius:6px;font-size:12px;width:70px">
+          <span style="font-size:11px;color:var(--gray)">↑ mis à jour auto</span>
+        </div>
+
+        <!-- Log -->
+        <div class="sec-title">Journal des actions</div>
+        <div class="action-log" id="action-log">
+          <div style="padding:1rem;text-align:center;color:var(--gray);font-size:12px">Aucune action enregistrée</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PHASE 3 : STATS ── -->
+  <div class="phase" id="phase-stats">
+
+    <!-- SUB-TABS -->
+    <div style="display:flex;gap:4px;margin-bottom:1rem;background:var(--mid);border-radius:10px;padding:5px">
+      <button class="ptab active" onclick="switchStatTab(this,'stab-collectif')">📊 Stats collectives</button>
+      <button class="ptab" onclick="switchStatTab(this,'stab-individuel')">👤 Stats individuelles</button>
+      <button class="ptab" onclick="switchStatTab(this,'stab-notation')">⭐ Notation Live</button>
+      <button class="ptab" onclick="switchStatTab(this,'stab-analyse')">🔍 Analyse & Interprétation</button>
+      <button class="ptab" onclick="switchStatTab(this,'stab-icpj')">🔗 Fusion ICPJ</button>
+      <button class="ptab" onclick="switchStatTab(this,'stab-consignes')">📋 Consignes match suivant</button>
+      <button class="ptab" onclick="switchStatTab(this,'stab-dashboard')">📌 Tableau de bord</button>
+    </div>
+
+    <!-- TAB 1 : COLLECTIF -->
+    <div class="stab active" id="stab-collectif">
+      <div class="sec-title">Statistiques collectives — non capturées par Sofascore</div>
+      <div class="stat-live-grid" id="collective-stats"></div>
+      <div style="margin-top:1rem">
+        <canvas id="chart-timeline" height="140"></canvas>
+      </div>
+    </div>
+
+    <!-- TAB 2 : INDIVIDUEL -->
+    <div class="stab" id="stab-individuel">
+      <div class="sec-title">Statistiques individuelles — Indicateurs Live</div>
+      <div id="individual-stats"></div>
+    </div>
+
+    <!-- TAB 3 : NOTATION LIVE -->
+    <div class="stab" id="stab-notation">
+      <div class="sec-title">Notation Live — Score qui évolue chaque minute</div>
+      <div class="card" style="margin-bottom:1rem;background:rgba(14,124,123,.06);border-color:rgba(14,124,123,.2)">
+        <p style="font-size:12px;color:var(--gray)">
+          La note Live est calculée en temps réel à partir de tes observations terrain.
+          Elle reflète la contribution réelle du joueur — ce que Sofascore ne peut pas voir.
+          <strong style="color:var(--white)">Se met à jour automatiquement à chaque action taguée.</strong>
+        </p>
+      </div>
+      <div id="notation-grid"></div>
+      <div style="margin-top:1rem">
+        <canvas id="chart-ratings" height="180"></canvas>
+      </div>
+    </div>
+
+    <!-- TAB 5 : ANALYSE & INTERPRÉTATION -->
+    <div class="stab" id="stab-analyse">
+      <div class="sec-title">Analyse & Interprétation globale du match</div>
+      <button class="btn btn-amber btn-big" onclick="generateMatchAnalysis()" style="margin-bottom:1rem">
+        ⚡ Générer l'analyse complète du match
+      </button>
+      <div id="match-analysis-content"></div>
+    </div>
+
+    <!-- TAB 6 : FUSION ICPJ -->
+    <div class="stab" id="stab-icpj">
+      <div class="sec-title">Fusion ICPJ Sofascore + Données Live</div>
+      <button class="btn btn-outline" onclick="mergeLiveWithICPJ()" style="margin-bottom:1rem">🔗 Fusionner</button>
+      <div id="merge-result"></div>
+    </div>
+
+    <!-- TAB 7 : CONSIGNES MATCH SUIVANT -->
+    <div class="stab" id="stab-consignes">
+      <div class="sec-title">Recommandations & Consignes — Match suivant</div>
+      <div class="card" style="margin-bottom:.75rem;background:rgba(14,124,123,.06);border-color:rgba(14,124,123,.2)">
+        <p style="font-size:12px;color:var(--gray)">
+          Générées automatiquement à partir des observations Live du match précédent.
+          À partager avec l'entraîneur, le préparateur physique et les joueurs.
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap">
+        <input id="next-adv" placeholder="Adversaire prochain match..."
+          style="background:var(--mid);border:1px solid var(--border);color:var(--white);padding:7px 12px;border-radius:7px;font-size:13px;flex:1;min-width:180px">
+        <input type="date" id="next-date"
+          style="background:var(--mid);border:1px solid var(--border);color:var(--white);padding:7px 10px;border-radius:7px;font-size:12px">
+        <button class="btn btn-amber btn-big" onclick="generateConsignes()">
+          📋 Générer les consignes
+        </button>
+      </div>
+      <div id="consignes-content"></div>
+    </div>
+
+    <!-- TAB 8 : TABLEAU DE BORD PARTAGEABLE -->
+    <div class="stab" id="stab-dashboard">
+      <div class="sec-title">Tableau de bord — À partager avec les acteurs</div>
+      <div class="card" style="margin-bottom:.75rem;background:rgba(244,162,97,.06);border-color:rgba(244,162,97,.2)">
+        <p style="font-size:12px;color:var(--gray)">
+          Synthèse visuelle à imprimer ou partager en PDF avec l'entraîneur, le staff médical et la direction.
+          Contient : ICPJ, données Live, notes individuelles, et actions prioritaires.
+        </p>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="generateDashboard()">⚡ Générer le tableau de bord</button>
+        <button class="btn btn-outline" onclick="printDashboard()">🖨 Imprimer / PDF</button>
+        <button class="btn btn-outline" onclick="exportDashboardExcel()">⬇ Exporter Excel</button>
+      </div>
+      <div id="dashboard-content"></div>
+    </div>
+
+    <!-- EXPORT BAR -->
+    <div style="margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-amber" onclick="exportLiveStats()">⬇ Exporter Excel</button>
+      <button class="btn btn-outline" onclick="exportMatchReport()">📄 Rapport Match Excel</button>
+    </div>
+
+  </div>
+
+</div>
+<!-- ── END VUE 7 ── -->
+
+
+<div id="toast">✓ Action effectuée</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ══════════════════════════════════════════════════════
+// DONNÉES & CONFIGURATION
+// ══════════════════════════════════════════════════════
+const COLS = [
+  {key:'nom',    label:'Joueur',    unit:'',    inv:false, dim:'id',    color:''},
+  {key:'poste',  label:'Poste',     unit:'',    inv:false, dim:'id',    color:''},
+  {key:'min_m',  label:'Min/M',     unit:'min', inv:false, dim:'iphys', color:'#0E7C7B'},
+  {key:'recup',  label:'Récup/M',   unit:'',    inv:false, dim:'iphys', color:'#0E7C7B'},
+  {key:'da',     label:'DA%',       unit:'%',   inv:false, dim:'iphys', color:'#0E7C7B'},
+  {key:'interc', label:'Interc/M',  unit:'',    inv:false, dim:'itact', color:'#F4A261'},
+  {key:'deg',    label:'Dég/M',     unit:'',    inv:false, dim:'itact', color:'#F4A261'},
+  {key:'hj',     label:'HJ/M ↓',   unit:'',    inv:true,  dim:'itact', color:'#F4A261'},
+  {key:'prec',   label:'Prec% ',    unit:'%',   inv:false, dim:'itech', color:'#6DD4A0'},
+  {key:'drib',   label:'Drib%',     unit:'%',   inv:false, dim:'itech', color:'#6DD4A0'},
+  {key:'pk',     label:'PK/M',      unit:'',    inv:false, dim:'itech', color:'#6DD4A0'},
+  {key:'tc',     label:'TC/M',      unit:'',    inv:false, dim:'itech', color:'#6DD4A0'},
+  {key:'err',    label:'Err ↓',     unit:'',    inv:true,  dim:'imen',  color:'#F08080'},
+  {key:'faut',   label:'Faut/M ↓', unit:'',    inv:true,  dim:'imen',  color:'#F08080'},
+  {key:'cart_j', label:'Cart_J ↓', unit:'',    inv:true,  dim:'imen',  color:'#F08080'},
+  {key:'cart_r', label:'Cart_R ↓', unit:'',    inv:true,  dim:'imen',  color:'#C0392B'},
+  {key:'sofa',   label:'Sofa',      unit:'',    inv:false, dim:'ref',   color:''},
+];
+
+const DEMO_PLAYERS = [
+  {nom:'Ameur Aboujemaa', poste:'Déf.', min_m:85, recup:9.9,  da:64, interc:9.9,  deg:2.4,  hj:0.07, prec:81, drib:100, pk:0.20, tc:0.10, err:11, faut:0.7, cart_j:2, cart_r:0, sofa:6.85},
+  {nom:'Cheick Keita',    poste:'Déf.', min_m:80, recup:10.5, da:75, interc:10.5, deg:2.8,  hj:0.10, prec:78, drib:100, pk:0.06, tc:0.00, err:15, faut:0.6, cart_j:4, cart_r:0, sofa:6.79},
+  {nom:'Ismail Soubai',   poste:'Déf.', min_m:75, recup:7.6,  da:50, interc:7.6,  deg:2.1,  hj:0.00, prec:81, drib:100, pk:0.00, tc:0.00, err:4,  faut:1.0, cart_j:2, cart_r:0, sofa:6.63},
+  {nom:'Ayoub Benaadi',   poste:'Mil.', min_m:88, recup:4.0,  da:45, interc:4.0,  deg:0.2,  hj:0.20, prec:72, drib:76,  pk:1.90, tc:1.10, err:6,  faut:0.6, cart_j:1, cart_r:0, sofa:7.73},
+  {nom:'H. Ait Brahim',   poste:'Déf.', min_m:80, recup:10.6, da:66, interc:10.6, deg:1.1,  hj:0.10, prec:73, drib:81,  pk:0.60, tc:0.30, err:14, faut:0.7, cart_j:5, cart_r:1, sofa:6.94},
+  {nom:'H. Janan Allah',  poste:'Déf.', min_m:77, recup:6.8,  da:37, interc:6.8,  deg:2.0,  hj:0.10, prec:75, drib:68,  pk:0.40, tc:0.20, err:11, faut:0.9, cart_j:1, cart_r:0, sofa:6.54},
+  {nom:'Mounir El Gouj',  poste:'Mil.', min_m:74, recup:8.2,  da:37, interc:8.2,  deg:1.1,  hj:0.00, prec:77, drib:60,  pk:0.20, tc:0.08, err:8,  faut:1.2, cart_j:3, cart_r:0, sofa:6.64},
+  {nom:'Mohssine Abba',   poste:'Att.', min_m:28, recup:1.5,  da:35, interc:1.5,  deg:0.6,  hj:0.00, prec:75, drib:75,  pk:0.50, tc:0.60, err:1,  faut:0.7, cart_j:3, cart_r:0, sofa:6.81},
+  {nom:'B. Ait Hammou',   poste:'Mil.', min_m:33, recup:1.7,  da:22, interc:1.7,  deg:0.3,  hj:0.00, prec:77, drib:50,  pk:0.00, tc:0.00, err:0,  faut:0.6, cart_j:0, cart_r:0, sofa:6.49},
+  {nom:'Hamza Saoud',     poste:'Mil.', min_m:74, recup:6.2,  da:36, interc:6.2,  deg:0.6,  hj:0.06, prec:79, drib:65,  pk:0.60, tc:0.00, err:4,  faut:1.4, cart_j:5, cart_r:0, sofa:6.85},
+  {nom:'Amine Aghou',     poste:'Att.', min_m:28, recup:0.9,  da:33, interc:0.9,  deg:0.0,  hj:0.07, prec:84, drib:62,  pk:0.20, tc:0.20, err:3,  faut:0.6, cart_j:1, cart_r:0, sofa:6.68},
+  {nom:'Mohamed Adjar',   poste:'Mil.', min_m:43, recup:2.7,  da:41, interc:2.7,  deg:0.5,  hj:0.07, prec:73, drib:57,  pk:0.50, tc:0.20, err:2,  faut:0.7, cart_j:3, cart_r:0, sofa:6.63},
+  {nom:'Yassine Jabrane', poste:'Att.', min_m:62, recup:2.4,  da:19, interc:2.4,  deg:0.0,  hj:0.10, prec:64, drib:67,  pk:0.30, tc:0.60, err:3,  faut:0.8, cart_j:1, cart_r:0, sofa:6.85},
+  {nom:'Mohamed Habbali', poste:'Mil.', min_m:49, recup:2.1,  da:30, interc:2.1,  deg:0.2,  hj:0.20, prec:81, drib:75,  pk:0.10, tc:0.30, err:0,  faut:0.8, cart_j:4, cart_r:0, sofa:6.70},
+  {nom:'Brahim Amzili',   poste:'Déf.', min_m:22, recup:1.2,  da:30, interc:1.2,  deg:0.5,  hj:0.05, prec:72, drib:50,  pk:0.10, tc:0.00, err:1,  faut:0.5, cart_j:0, cart_r:0, sofa:6.30},
+  {nom:'Mohamed Idar',    poste:'Mil.', min_m:35, recup:2.0,  da:28, interc:2.0,  deg:0.4,  hj:0.08, prec:74, drib:55,  pk:0.20, tc:0.10, err:2,  faut:0.9, cart_j:1, cart_r:0, sofa:6.45},
+];
+const FORMAT_ROWS = [
+  ['Joueur','Nom complet du joueur','Texte'],
+  ['Poste','Déf. / Mil. / Att.','Texte'],
+  ['Min/M','Minutes jouées par match','min'],
+  ['Récup','Ballons récupérés / match','nombre'],
+  ['DA%','% duels aériens gagnés','%'],
+  ['Interc','Interceptions / match','nombre'],
+  ['Dég','Dégagements / match','nombre'],
+  ['HJ','Hors-jeux / match (↓)','nombre'],
+  ['Prec%','Précision des passes (%)','%'],
+  ['Drib%','% dribbles réussis','%'],
+  ['PK','Passes clés / match','nombre'],
+  ['TC','Tirs cadrés / match','nombre'],
+  ['Err','Erreurs → tir (total saison) (↓)','nombre'],
+  ['Faut','Fautes / match (↓)','nombre'],
+  ['Cart_J','Cartons jaunes total (↓)','nombre'],
+  ['Cart_R','Cartons rouges total (↓)','nombre'],
+  ['Sofa','Note Sofascore moyenne','nombre'],
+];
+
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+let players = [];
+let calcData = [];
+let resChart = null;
+
+// ══════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════
+(function init(){
+  // Format table
+  const tb = document.getElementById('format-table');
+  FORMAT_ROWS.forEach(r=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="font-family:monospace;color:var(--teal2)">${r[0]}</td><td style="text-align:left">${r[1]}</td><td style="color:var(--gray)">${r[2]}</td>`;
+    tb.appendChild(tr);
+  });
+})();
+
+// ══════════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════════
+function showV(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  if(event && event.target) event.target.classList.add('active');
+}
+function goTo(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>{
+    if(b.getAttribute('onclick')===`showV('${id}')`) b.classList.add('active');
+  });
+  document.getElementById('view-'+id).classList.add('active');
+  if(id==='calcul') runCalc();
+  if(id==='resultats') renderResults();
+  if(id==='preuve') renderProofSelect();
+  if(id==='analyse') renderAnalyseSelect();
+}
+
+// ══════════════════════════════════════════════════════
+// FILE HANDLING
+// ══════════════════════════════════════════════════════
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag');
+  handleFile(e.dataTransfer.files[0]);
+}
+function handleFile(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const wb = XLSX.read(e.target.result, {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(ws);
+      if(!data.length){ toast('❌ Fichier vide ou format incorrect'); return; }
+      players = data.map(row => ({
+        nom:   row['Joueur']  || row['nom']   || '—',
+        poste: row['Poste']   || row['poste'] || '—',
+        min_m: +row['Min/M']  || +row['min_m'] || 0,
+        recup: +row['Récup']  || +row['recup'] || 0,
+        da:    +row['DA%']    || +row['da']    || 0,
+        interc:+row['Interc'] || +row['interc']|| 0,
+        deg:   +row['Dég']    || +row['deg']   || 0,
+        hj:    +row['HJ']     || +row['hj']    || 0,
+        prec:  +row['Prec%']  || +row['prec']  || 0,
+        drib:  +row['Drib%']  || +row['drib']  || 0,
+        pk:    +row['PK']     || +row['pk']    || 0,
+        tc:    +row['TC']     || +row['tc']    || 0,
+        err:   +row['Err']    || +row['err']   || 0,
+        faut:  +row['Faut']   || +row['faut']  || 0,
+        cart_j:+row['Cart_J'] || +row['cart_j']|| +row['Cart'] || +row['cart'] || 0,
+        cart_r:+row['Cart_R'] || +row['cart_r']|| 0,
+        sofa:  +row['Sofa']   || +row['sofa']  || 0,
+      }));
+      showPreview();
+      buildGrid();
+      toast(`✓ ${players.length} joueurs importés`);
+    } catch(err){ toast('❌ Erreur lecture fichier : '+err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+function loadDemo(){
+  players = DEMO_PLAYERS.map(p=>({...p}));
+  showPreview();
+  buildGrid();
+  toast('✓ Données Olympique Dcheira chargées (15 joueurs)');
+}
+function showPreview(){
+  const div = document.getElementById('import-preview');
+  div.style.display='block';
+  const keys = ['nom','poste','min_m','recup','da','interc','deg','hj','prec','drib','pk','tc','err','faut','cart','sofa'];
+  const labels= ['Joueur','Poste','Min/M','Récup','DA%','Interc','Dég','HJ↓','Prec%','Drib%','PK','TC','Err↓','Faut↓','CJ↓','CR↓','Sofa'];
+  document.getElementById('preview-head').innerHTML = labels.map(l=>`<th>${l}</th>`).join('');
+  document.getElementById('preview-body').innerHTML = players.map(p=>
+    `<tr>${keys.map((k,i)=>`<td ${i===0?'class="td-name"':''} style="${i===1?'':'color:var(--gray)'}">${p[k]}</td>`).join('')}</tr>`
+  ).join('');
+  document.getElementById('import-count').textContent = `${players.length} joueurs · ${keys.length} indicateurs`;
+}
+
+// ══════════════════════════════════════════════════════
+// GRILLE D'OBSERVATION
+// ══════════════════════════════════════════════════════
+function buildGrid(){
+  if(!players.length) return;
+  const obs = COLS.filter(c=>c.dim!=='id'&&c.dim!=='ref');
+  const container = document.getElementById('grille-container');
+  const dimColors = {iphys:'#0E7C7B',itact:'#F4A261',itech:'#6DD4A0',imen:'#F08080'};
+  const dimNames  = {iphys:'IPhys',itact:'ITact',itech:'ITech',imen:'IMen'};
+
+  // GROUP HEADERS
+  let headerHtml = `<div style="display:grid;grid-template-columns:160px repeat(${obs.length},1fr);gap:2px;min-width:${160+obs.length*72}px;background:rgba(27,58,75,0.8);border-radius:8px 8px 0 0;padding:4px 8px">`;
+  headerHtml += `<div style="font-size:9px;color:var(--gray);padding:4px;font-weight:700">JOUEUR</div>`;
+  obs.forEach(c=>{
+    const col = dimColors[c.dim]||'var(--gray)';
+    headerHtml += `<div style="font-size:9px;color:${col};text-align:center;padding:4px;font-weight:700">${c.label}<br><span style="color:rgba(255,255,255,.3);font-size:8px">${c.unit||''}</span></div>`;
+  });
+  headerHtml += '</div>';
+
+  // DIM LABEL ROW
+  let dimRow = `<div style="display:grid;grid-template-columns:160px repeat(${obs.length},1fr);gap:2px;min-width:${160+obs.length*72}px;padding:2px 8px;margin-bottom:2px">`;
+  dimRow += '<div></div>';
+  let lastDim = '';
+  obs.forEach(c=>{
+    if(c.dim!==lastDim){
+      const col = dimColors[c.dim];
+      dimRow += `<div style="font-size:9px;color:${col};font-weight:800;text-align:center;padding:2px;background:rgba(0,0,0,.2);border-radius:3px">${dimNames[c.dim]}</div>`;
+      lastDim=c.dim;
+    } else {
+      dimRow += '<div></div>';
+    }
+  });
+  dimRow += '</div>';
+
+  // DATA ROWS
+  let rowsHtml = players.map((p,pi)=>{
+    let row = `<div class="obs-row" style="display:grid;grid-template-columns:160px repeat(${obs.length},1fr);gap:2px;min-width:${160+obs.length*72}px;padding:5px 8px;border-bottom:1px solid var(--border);align-items:center">`;
+    row += `<div class="obs-name">${p.nom}<br><span style="font-size:9px;color:var(--gray)">${p.poste}</span></div>`;
+    obs.forEach(c=>{
+      const col = dimColors[c.dim]||'var(--gray)';
+      const invMark = c.inv ? 'border-color:rgba(240,128,128,.3)' : '';
+      row += `<div class="obs-cell" style="text-align:center"><input type="number" step="0.01" value="${p[c.key]??''}" data-pi="${pi}" data-key="${c.key}" style="${invMark}" onchange="updateCell(this)" class="td-input" title="${c.label}"></div>`;
+    });
+    row += '</div>';
+    return row;
+  }).join('');
+
+  container.innerHTML = headerHtml + dimRow +
+    `<div id="grid-rows" style="border:1px solid var(--border);border-top:none;border-radius:0 0 8px 8px;overflow:hidden">${rowsHtml}</div>`;
+}
+function updateCell(input){
+  const pi = +input.dataset.pi;
+  const key = input.dataset.key;
+  players[pi][key] = +input.value;
+}
+function clearGrid(){
+  if(!confirm('Vider toutes les valeurs de la grille ?')) return;
+  const keys = COLS.filter(c=>c.dim!=='id'&&c.dim!=='ref').map(c=>c.key);
+  players.forEach(p => keys.forEach(k => p[k]=0));
+  buildGrid();
+  toast('✓ Grille vidée');
+}
+
+// ══════════════════════════════════════════════════════
+// CALCUL ICPJ
+// ══════════════════════════════════════════════════════
+function minMax(arr){ return {min:Math.min(...arr), max:Math.max(...arr)}; }
+function norm(v,mn,mx){
+  if(mx===mn) return 5;
+  return Math.max(0, Math.min(10, (v-mn)/(mx-mn)*10));
+}
+function normInv(v,mn,mx){
+  if(mx===mn) return 5;
+  return Math.max(0, Math.min(10, (mx-v)/(mx-mn)*10));
+}
+
+function runCalc(){
+  if(!players.length){ toast('⚠ Importez des données d\'abord'); return; }
+
+  // Build min-max for each indicator
+  const ks = ['min_m','recup','da','interc','deg','hj','prec','drib','pk','tc','err','faut','cart_j','cart_r'];
+  const mm = {};
+  ks.forEach(k => { mm[k] = minMax(players.map(p=>p[k])); });
+
+  // Normalize
+  const normalized = players.map(p => ({
+    nom:   p.nom,
+    poste: p.poste,
+    sofa:  p.sofa,
+    // raw
+    raw:   {...p},
+    // normalized
+    min_m_n:  norm(p.min_m, mm.min_m.min, mm.min_m.max),
+    recup_n:  norm(p.recup, mm.recup.min, mm.recup.max),
+    da_n:     norm(p.da,    mm.da.min,    mm.da.max),
+    interc_n: norm(p.interc,mm.interc.min,mm.interc.max),
+    deg_n:    norm(p.deg,   mm.deg.min,   mm.deg.max),
+    hj_n:     normInv(p.hj, mm.hj.min,   mm.hj.max),
+    prec_n:   norm(p.prec,  mm.prec.min,  mm.prec.max),
+    drib_n:   norm(p.drib,  mm.drib.min,  mm.drib.max),
+    pk_n:     norm(p.pk,    mm.pk.min,    mm.pk.max),
+    tc_n:     norm(p.tc,    mm.tc.min,    mm.tc.max),
+    err_n:    normInv(p.err,  mm.err.min,  mm.err.max),
+    faut_n:   normInv(p.faut, mm.faut.min, mm.faut.max),
+    cart_j_n: normInv(p.cart_j, mm.cart_j.min, mm.cart_j.max),
+    cart_r_n: normInv(p.cart_r, mm.cart_r.min, mm.cart_r.max),
+    mm
+  }));
+
+  // Sub-indices
+  normalized.forEach(p => {
+    // Normalisation par dimension (sous-indices sur 10)
+    p.iphys = (p.min_m_n + p.recup_n + p.da_n + p.interc_n + p.deg_n) / 5;
+    p.itact = (p.interc_n + p.deg_n + p.hj_n) / 3;
+    p.itech = (p.prec_n + p.drib_n + p.pk_n + p.tc_n) / 4;
+    p.imen  = (p.err_n + p.faut_n + p.cart_j_n + p.cart_r_n) / 4;
+    // ICPJ pondéré : IPhys=20% | ITact=30% | ITech=40% | IMen=10%
+    p.icpj  = 0.20*p.iphys + 0.30*p.itact + 0.40*p.itech + 0.10*p.imen;
+  });
+
+  // ICPJ%
+  const icpjMM = minMax(normalized.map(p=>p.icpj));
+  normalized.forEach(p => {
+    p.pct = icpjMM.max===icpjMM.min ? 50 :
+      Math.max(0, Math.min(100, (p.icpj - icpjMM.min) / (icpjMM.max - icpjMM.min) * 100));
+    p.ecart = p.icpj - p.sofa;
+    p.icpjMM = icpjMM;
+  });
+
+  // Sort by pct
+  normalized.sort((a,b) => b.pct - a.pct);
+  normalized.forEach((p,i) => p.rg = i+1);
+
+  calcData = normalized;
+
+  // Render min-max table
+  const mmHead = document.getElementById('mm-head');
+  const mmBody = document.getElementById('mm-body');
+  mmHead.innerHTML = `<th>Indicateur</th>${ks.map(k=>`<th>${k.toUpperCase()}</th>`).join('')}`;
+  mmBody.innerHTML = `
+    <tr>${[''].concat(ks).map((k,i)=>i===0?`<td style="color:var(--teal2);font-weight:700">Min</td>`:
+      `<td>${mm[ks[i-1]].min.toFixed(2)}</td>`).join('')}</tr>
+    <tr>${[''].concat(ks).map((k,i)=>i===0?`<td style="color:var(--amber);font-weight:700">Max</td>`:
+      `<td>${mm[ks[i-1]].max.toFixed(2)}</td>`).join('')}</tr>
+  `;
+
+  // Render calcul table
+  const ecartColor = e => Math.abs(e)<=0.8 ? '#6DD4A0' : Math.abs(e)<=2.0 ? 'var(--amber)' : '#F08080';
+  document.getElementById('calcul-body').innerHTML = calcData.map((p,i)=>{
+    const rb = i===0?'🥇':i===1?'🥈':i===2?'🥉':p.rg;
+    return `<tr>
+      <td style="color:var(--amber);font-weight:700">${rb}</td>
+      <td class="td-name">${p.nom}${p.rg===1&&calcData.length>1?'<span style="font-size:9px;color:var(--amber);margin-left:4px">★</span>':''}</td>
+      <td><span class="td-pos">${p.poste}</span></td>
+      <td style="color:#6DD4A0;font-weight:700">${p.iphys.toFixed(2)}</td>
+      <td style="color:${p.itact<2?'#F08080':p.itact<5?'var(--amber)':'var(--teal2)'};font-weight:${p.itact<2?700:400}">${p.itact.toFixed(2)}</td>
+      <td style="color:var(--teal2)">${p.itech.toFixed(2)}</td>
+      <td style="color:#F08080">${p.imen.toFixed(2)}</td>
+      <td style="color:var(--amber);font-weight:700">${p.icpj.toFixed(2)}</td>
+      <td>
+        <div class="icpj-bar">
+          <div class="icpj-bg"><div class="icpj-fill" style="width:${p.pct}%;background:${p.pct>60?'var(--teal)':p.pct>30?'var(--amber)':'var(--red)'}"></div></div>
+          <span class="icpj-val" style="color:${p.pct>60?'var(--teal2)':p.pct>30?'var(--amber)':'#F08080'}">${p.pct.toFixed(1)}%</span>
+        </div>
+      </td>
+      <td>${p.sofa.toFixed(2)}</td>
+      <td style="color:${ecartColor(p.ecart)};font-weight:${Math.abs(p.ecart)>2?700:400}">${p.ecart.toFixed(2)}</td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('calcul-result').style.display='block';
+  toast('✓ Calcul ICPJ terminé — '+calcData.length+' joueurs');
+}
+
+// ══════════════════════════════════════════════════════
+// PREUVE MATHÉMATIQUE
+// ══════════════════════════════════════════════════════
+function renderProofSelect(){
+  if(!calcData.length){ document.getElementById('proof-content').innerHTML='<div class="card"><p style="color:var(--gray)">Veuillez d\'abord calculer l\'ICPJ (étape 3).</p></div>'; return; }
+  const sel = document.getElementById('proof-select');
+  sel.innerHTML = '<option value="">— Sélectionner un joueur —</option>' +
+    calcData.map((p,i)=>`<option value="${i}">${p.nom} (${p.poste}) — ICPJ% ${p.pct.toFixed(1)}</option>`).join('');
+}
+function showProof(){
+  const idx = document.getElementById('proof-select').value;
+  if(idx==='') return;
+  const p = calcData[+idx];
+  const mm = p.mm;
+  const f = n => (+n).toFixed(4);
+  const f2 = n => (+n).toFixed(2);
+
+  const normExplain = (label, val, mn, mx, inv=false) => {
+    const mn2=f2(mn), mx2=f2(mx), v2=f2(val);
+    if(inv){
+      const r = mx===mn ? 5 : Math.max(0,Math.min(10,(mx-val)/(mx-mn)*10));
+      return `<div class="proof-block" style="margin-bottom:.5rem">
+<span class="kw">${label} [INVERSÉ — valeur basse = meilleure]</span>
+<span class="sep">─────────────────────────────────────────</span>
+<span class="dim">Valeur brute :</span>   ${v2}
+<span class="dim">X_min corpus :</span>  ${mn2}   <span class="dim">X_max corpus :</span>  ${mx2}
+<span class="sep">─────────────────────────────────────────</span>
+<span class="kw">Formule :</span>  (X_max − X) / (X_max − X_min) × 10
+<span class="eq">         = (${mx2} − ${v2}) / (${mx2} − ${mn2}) × 10</span>
+<span class="eq">         = ${f2(mx-val)} / ${f2(mx-mn)} × 10</span>
+<span class="val">         = ${f2(r)} / 10</span></div>`;
+    } else {
+      const r = mx===mn ? 5 : Math.max(0,Math.min(10,(val-mn)/(mx-mn)*10));
+      return `<div class="proof-block" style="margin-bottom:.5rem">
+<span class="kw">${label}</span>
+<span class="sep">─────────────────────────────────────────</span>
+<span class="dim">Valeur brute :</span>   ${v2}
+<span class="dim">X_min corpus :</span>  ${mn2}   <span class="dim">X_max corpus :</span>  ${mx2}
+<span class="sep">─────────────────────────────────────────</span>
+<span class="kw">Formule :</span>  (X − X_min) / (X_max − X_min) × 10
+<span class="eq">         = (${v2} − ${mn2}) / (${mx2} − ${mn2}) × 10</span>
+<span class="eq">         = ${f2(val-mn)} / ${f2(mx-mn)} × 10</span>
+<span class="val">         = ${f2(r)} / 10</span></div>`;
+    }
+  };
+
+  const html = `
+<div class="card card-a" style="margin-bottom:1rem">
+  <div class="proof-title">Preuve complète — ${p.nom} <span class="td-pos">${p.poste}</span> <span class="proof-badge">Rang ${p.rg} / ${calcData.length}</span></div>
+</div>
+
+<div class="sec-title">ÉTAPE A — Normalisation de chaque indicateur (0→10)</div>
+<div class="g2">
+  <div>
+    <p class="proof-title" style="font-size:12px;margin-bottom:.5rem">Dimension Physique (IPhys)</p>
+    ${normExplain('Min/match',    p.raw.min_m, mm.min_m.min, mm.min_m.max)}
+    ${normExplain('Récupérations',p.raw.recup, mm.recup.min, mm.recup.max)}
+    ${normExplain('Duels aériens %',p.raw.da,  mm.da.min,    mm.da.max)}
+    ${normExplain('Interceptions', p.raw.interc,mm.interc.min,mm.interc.max)}
+    ${normExplain('Dégagements',   p.raw.deg,  mm.deg.min,   mm.deg.max)}
+  </div>
+  <div>
+    <p class="proof-title" style="font-size:12px;margin-bottom:.5rem">Dimension Tactique (ITact)</p>
+    ${normExplain('Interceptions', p.raw.interc,mm.interc.min,mm.interc.max)}
+    ${normExplain('Dégagements',   p.raw.deg,  mm.deg.min,   mm.deg.max)}
+    ${normExplain('Hors-jeux/match',p.raw.hj,  mm.hj.min,    mm.hj.max, true)}
+    <p class="proof-title" style="font-size:12px;margin:.75rem 0 .5rem">Dimension Technique (ITech)</p>
+    ${normExplain('Précision passes',p.raw.prec,mm.prec.min,mm.prec.max)}
+    ${normExplain('Dribbles %',    p.raw.drib, mm.drib.min,  mm.drib.max)}
+    ${normExplain('Passes clés/M', p.raw.pk,   mm.pk.min,    mm.pk.max)}
+    ${normExplain('Tirs cadrés/M', p.raw.tc,   mm.tc.min,    mm.tc.max)}
+    <p class="proof-title" style="font-size:12px;margin:.75rem 0 .5rem">Dimension Comportementale (IMen*)</p>
+    ${normExplain('Erreurs→tir',    p.raw.err,    mm.err.min,    mm.err.max,    true)}
+    ${normExplain('Fautes/match',   p.raw.faut,   mm.faut.min,   mm.faut.max,   true)}
+    ${normExplain('Cartons jaunes', p.raw.cart_j, mm.cart_j.min, mm.cart_j.max, true)}
+    ${normExplain('Cartons rouges', p.raw.cart_r, mm.cart_r.min, mm.cart_r.max, true)}
+  </div>
+</div>
+
+<div class="sec-title" style="margin-top:1.5rem">ÉTAPE B — Calcul des sous-indices</div>
+<div class="proof-block">
+<span class="kw">IPhys</span> = (min_m_n + récup_n + DA_n + interc_n + dég_n) / 5
+<span class="eq">       = (${f2(p.min_m_n)} + ${f2(p.recup_n)} + ${f2(p.da_n)} + ${f2(p.interc_n)} + ${f2(p.deg_n)}) / 5</span>
+<span class="eq">       = ${f2(p.min_m_n+p.recup_n+p.da_n+p.interc_n+p.deg_n)} / 5</span>
+<span class="val">       = ${f2(p.iphys)} / 10</span>
+<span class="sep">─────────────────────────────────────────────────────────────</span>
+<span class="kw">ITact</span> = (interc_n + dég_n + HJ_inv_n) / 3
+<span class="eq">       = (${f2(p.interc_n)} + ${f2(p.deg_n)} + ${f2(p.hj_n)}) / 3</span>
+<span class="eq">       = ${f2(p.interc_n+p.deg_n+p.hj_n)} / 3</span>
+<span class="val">       = ${f2(p.itact)} / 10</span>
+<span class="sep">─────────────────────────────────────────────────────────────</span>
+<span class="kw">ITech</span> = (prec_n + drib_n + PK_n + TC_n) / 4
+<span class="eq">       = (${f2(p.prec_n)} + ${f2(p.drib_n)} + ${f2(p.pk_n)} + ${f2(p.tc_n)}) / 4</span>
+<span class="eq">       = ${f2(p.prec_n+p.drib_n+p.pk_n+p.tc_n)} / 4</span>
+<span class="val">       = ${f2(p.itech)} / 10</span>
+<span class="sep">─────────────────────────────────────────────────────────────</span>
+<span class="kw">IMen </span> = (err_inv_n + faut_inv_n + cartJ_inv_n + cartR_inv_n) / 4   <span style="color:rgba(240,128,128,.6)">*proxy comportemental — cart_R double poids implicite</span>
+<span class="eq">       = (${f2(p.err_n)} + ${f2(p.faut_n)} + ${f2(p.cart_j_n)} + ${f2(p.cart_r_n)}) / 4</span>
+<span class="eq">       = ${f2(p.err_n+p.faut_n+p.cart_j_n+p.cart_r_n)} / 4</span>
+<span class="val">       = ${f2(p.imen)} / 10</span>
+</div>
+
+<div class="sec-title">ÉTAPE C — Score ICPJ final</div>
+<div class="proof-block">
+<span class="kw">ICPJ </span> = 0,20×IPhys + 0,30×ITact + 0,40×ITech + 0,10×IMen    <span style="color:rgba(255,255,255,.3)">[IPhys=20% | ITact=30% | ITech=40% | IMen=10%]</span>
+<span class="eq">       = 0,20×${f2(p.iphys)} + 0,30×${f2(p.itact)} + 0,40×${f2(p.itech)} + 0,10×${f2(p.imen)}</span>
+<span class="eq">       = ${f2(0.20*p.iphys)} + ${f2(0.30*p.itact)} + ${f2(0.40*p.itech)} + ${f2(0.10*p.imen)}</span>
+<span class="eq">       = ${f2(0.20*p.iphys + 0.30*p.itact + 0.40*p.itech + 0.10*p.imen)}</span>
+<span class="val">       = ${f2(p.icpj)} / 10</span>
+<span class="sep">─────────────────────────────────────────────────────────────</span>
+<span class="kw">ICPJ_min corpus</span> = <span class="val">${f2(p.icpjMM.min)}</span>   <span class="kw">ICPJ_max corpus</span> = <span class="val">${f2(p.icpjMM.max)}</span>
+<span class="sep">─────────────────────────────────────────────────────────────</span>
+<span class="kw">ICPJ%</span> = (ICPJ − ICPJ_min) / (ICPJ_max − ICPJ_min) × 100
+<span class="eq">       = (${f2(p.icpj)} − ${f2(p.icpjMM.min)}) / (${f2(p.icpjMM.max)} − ${f2(p.icpjMM.min)}) × 100</span>
+<span class="eq">       = ${f2(p.icpj-p.icpjMM.min)} / ${f2(p.icpjMM.max-p.icpjMM.min)} × 100</span>
+<span class="val">       = ${f2(p.pct)} %</span>
+<span class="sep">─────────────────────────────────────────────────────────────</span>
+<span class="kw">Comparaison Sofascore :</span>  Note Sofa = <span class="val">${f2(p.sofa)}</span>
+<span class="kw">Écart ICPJ − Sofa    :</span>  ${f2(p.icpj)} − ${f2(p.sofa)} = <span class="${Math.abs(p.ecart)>2?'val':''}" style="color:${Math.abs(p.ecart)>2?'#F08080':'#6DD4A0'}">${f2(p.ecart)}</span> ${Math.abs(p.ecart)>2?'⚠ Biais offensif significatif':'✓ Cohérence satisfaisante'}
+</div>
+
+<div class="g3" style="margin-top:1rem">
+  <div class="stat-big" style="background:var(--tbg);border-color:rgba(14,124,123,.3)">
+    <div class="v">${f2(p.icpj)}</div><div class="l">ICPJ / 10</div>
+  </div>
+  <div class="stat-big" style="background:var(--abg);border-color:rgba(244,162,97,.3)">
+    <div class="v" style="color:var(--teal2)">${f2(p.pct)}%</div><div class="l">ICPJ % — Rang ${p.rg}/${calcData.length}</div>
+  </div>
+  <div class="stat-big" style="background:${Math.abs(p.ecart)>2?'var(--rbg)':'var(--gbg)'};border-color:${Math.abs(p.ecart)>2?'rgba(230,57,70,.3)':'rgba(45,155,111,.3)'}">
+    <div class="v" style="color:${Math.abs(p.ecart)>2?'#F08080':'#6DD4A0'}">${f2(p.ecart)}</div><div class="l">Écart ICPJ − Sofascore</div>
+  </div>
+</div>`;
+  document.getElementById('proof-content').innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════════
+// RÉSULTATS
+// ══════════════════════════════════════════════════════
+function renderResults(){
+  if(!calcData.length){ toast('⚠ Lancez d\'abord le calcul (étape 3)'); return; }
+
+  // KPI cards
+  const allEcarts = calcData.map(p=>p.ecart);
+  const maxBiais = Math.min(...allEcarts);
+  const best = calcData[0];
+  document.getElementById('kpi-cards').innerHTML = [
+    {v:calcData.length, l:'Joueurs analysés'},
+    {v:best.nom.split(' ').slice(-1)[0]+' '+best.pct.toFixed(1)+'%', l:'Meilleur ICPJ%'},
+    {v:maxBiais.toFixed(2), l:'Biais max. Sofascore'},
+    {v:calcData.filter(p=>p.ecart<-2).length+'/'+calcData.length, l:'Joueurs surévalués (>2pts)'},
+  ].map(k=>`<div class="card" style="text-align:center;padding:1rem">
+    <div style="font-size:1.8rem;font-weight:800;color:var(--amber)">${k.v}</div>
+    <div style="font-size:11px;color:var(--gray);margin-top:4px">${k.l}</div>
+  </div>`).join('');
+
+  // Ranking table
+  const ecC = e => Math.abs(e)<=0.8?'#6DD4A0':Math.abs(e)<=2?'var(--amber)':'#F08080';
+  document.getElementById('res-body').innerHTML = calcData.map((p,i)=>`<tr>
+    <td style="color:var(--amber);font-weight:700">${i<3?['🥇','🥈','🥉'][i]:p.rg}</td>
+    <td class="td-name">${p.nom}</td>
+    <td><span class="td-pos">${p.poste}</span></td>
+    <td>
+      <div class="icpj-bar">
+        <div class="icpj-bg"><div class="icpj-fill" style="width:${p.pct}%;background:${p.pct>60?'var(--teal)':p.pct>30?'var(--amber)':'var(--red)'}"></div></div>
+        <span class="icpj-val">${p.pct.toFixed(1)}%</span>
+      </div>
+    </td>
+    <td>${p.sofa.toFixed(2)}</td>
+    <td style="color:${ecC(p.ecart)};font-weight:${Math.abs(p.ecart)>2?700:400}">${p.ecart.toFixed(2)}</td>
+    <td style="font-size:11px;color:var(--gray)">${
+      p.pct>70?'Actif prioritaire':p.pct>50?'Profil solide':p.pct>30?'Profil moyen':
+      Math.abs(p.ecart)>3?'Très surévalué Sofa':'Développement'
+    }</td>
+  </tr>`).join('');
+
+  // Chart
+  if(resChart) resChart.destroy();
+  const ctx = document.getElementById('chartRes');
+  resChart = new Chart(ctx, {
+    type:'bar',
+    data:{
+      labels: calcData.map(p=>p.nom.split(' ').slice(-1)[0]),
+      datasets:[
+        {label:'ICPJ [0-100]', data:calcData.map(p=>+p.pct.toFixed(1)),
+         backgroundColor:'rgba(14,124,123,0.8)',borderColor:'#0E7C7B',borderWidth:1,borderRadius:4},
+        {label:'Sofascore × 10', data:calcData.map(p=>+(p.sofa*10).toFixed(1)),
+         backgroundColor:'rgba(244,162,97,0.7)',borderColor:'#F4A261',borderWidth:1,borderRadius:4}
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#8FA3B1',font:{size:11}}}},
+      scales:{
+        x:{ticks:{color:'#8FA3B1',font:{size:9}},grid:{color:'rgba(255,255,255,.04)'}},
+        y:{ticks:{color:'#8FA3B1'},grid:{color:'rgba(255,255,255,.05)'},min:0,max:100}
+      }
+    }
+  });
+
+  // Biais analysis
+  const n = calcData.length;
+  const allNeg = calcData.every(p=>p.ecart<0);
+  const avgEcart = (calcData.reduce((s,p)=>s+p.ecart,0)/n).toFixed(2);
+  document.getElementById('biais-analysis').innerHTML =
+    `<strong>${allNeg?'✓ Résultat confirmé :':'⚠ Résultat :' }</strong> L'ICPJ est ${allNeg?'systématiquement':'globalement'} inférieur à Sofascore pour les ${n} joueurs analysés.<br>
+    Écart moyen : <strong>${avgEcart} pts</strong> — Biais offensif structurel ${allNeg?'confirmé à 100 %':'partiel'}.<br>
+    ${calcData.filter(p=>Math.abs(p.ecart)>2).length} joueur(s) présentent un écart significatif (> 2 pts) — surévaluation majeure par Sofascore.`;
+}
+
+// ══════════════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════════════
+function downloadTemplate(){
+  const ws_data = [
+    ['Joueur','Poste','Min/M','Récup','DA%','Interc','Dég','HJ','Prec%','Drib%','PK','TC','Err','Faut','Cart_J','Cart_R','Sofa'],
+    ['Exemple Joueur 1','Déf.',80,8.5,60,8.5,2.5,0.05,78,90,0.3,0.2,5,0.7,1,0,6.9],
+    ['Exemple Joueur 2','Mil.',75,5.0,40,5.0,1.0,0.10,75,65,1.2,0.5,7,1.0,2,1,7.2],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+  ws['!cols'] = [{wch:22},{wch:8},{wch:8},{wch:8},{wch:8},{wch:8},{wch:8},{wch:8},{wch:8},{wch:8},{wch:8},{wch:8},{wch:8},{wch:8},{wch:8},{wch:8}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Joueurs ICPJ');
+  XLSX.writeFile(wb, 'modele_dcheira_score.xlsx');
+  toast('✓ Modèle Excel téléchargé');
+}
+
+function exportResults(){
+  if(!calcData.length){ toast('⚠ Calculez d\'abord'); return; }
+  const rows = [['Rang','Joueur','Poste','IPhys','ITact','ITech','IMen','ICPJ/10','ICPJ%','Sofa','Écart','Formule: 0.20×IPhys+0.30×ITact+0.40×ITech+0.10×IMen']];
+  calcData.forEach(p => rows.push([p.rg,p.nom,p.poste,
+    +p.iphys.toFixed(2),+p.itact.toFixed(2),+p.itech.toFixed(2),+p.imen.toFixed(2),
+    +p.icpj.toFixed(2),+p.pct.toFixed(1),p.sofa,+p.ecart.toFixed(2)]));
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = rows[0].map(()=>({wch:14}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Résultats ICPJ');
+  XLSX.writeFile(wb, 'resultats_dcheira_score.xlsx');
+  toast('✓ Résultats exportés');
+}
+
+// ══════════════════════════════════════════════════════
+// ANALYSE & PÉRIODISATION TACTIQUE
+// ══════════════════════════════════════════════════════
+function renderAnalyseSelect(){
+  if(!calcData.length){
+    document.getElementById('analyse-content').innerHTML=
+      '<div class="card"><p style="color:var(--gray)">Veuillez d\'abord calculer l\'ICPJ (étape 3).</p></div>';
+    return;
+  }
+  const sel=document.getElementById('analyse-select');
+  sel.innerHTML='<option value="">— Sélectionner un joueur —</option>'+
+    calcData.map((p,i)=>`<option value="${i}">${p.rg}. ${p.nom} (${p.poste}) — ICPJ% ${p.pct.toFixed(1)}</option>`).join('');
+}
+
+function genAnalyse(){
+  const idx=document.getElementById('analyse-select').value;
+  if(idx===''){toast('⚠ Sélectionnez un joueur'); return;}
+  const p=calcData[+idx];
+  const f2=n=>(+n).toFixed(2);
+
+  // ── PROFIL DIMENSIONNEL ──────────────────────────────
+  const dims=[
+    {key:'iphys',label:'Physique',  color:'#0E7C7B', bg:'rgba(14,124,123,.12)'},
+    {key:'itact',label:'Tactique',  color:'#F4A261', bg:'rgba(244,162,97,.12)'},
+    {key:'itech',label:'Technique', color:'#6DD4A0', bg:'rgba(45,155,111,.12)'},
+    {key:'imen', label:'Comportem.',color:'#F08080', bg:'rgba(230,57,70,.12)'},
+  ];
+
+  const getTag=(v)=>{
+    if(v>=8) return {t:'Excellent',bg:'rgba(45,155,111,.2)',c:'#6DD4A0'};
+    if(v>=6) return {t:'Bon',bg:'rgba(14,124,123,.2)',c:'#C8E6E5'};
+    if(v>=4) return {t:'Moyen',bg:'rgba(244,162,97,.2)',c:'#F4A261'};
+    return {t:'Critique',bg:'rgba(230,57,70,.25)',c:'#F08080'};
+  };
+
+  const profileHtml=dims.map(d=>{
+    const val=+p[d.key]; const tag=getTag(val);
+    return `<div class="dim-card" style="background:${d.bg};border-color:${d.color}20">
+      <div class="dc-val" style="color:${d.color}">${f2(val)}</div>
+      <div class="dc-name" style="color:${d.color}">${d.label}</div>
+      <div class="dc-bar"><div class="dc-fill" style="width:${val*10}%;background:${d.color}"></div></div>
+      <span class="dc-tag" style="background:${tag.bg};color:${tag.c}">${tag.t}</span>
+    </div>`;
+  }).join('');
+
+  // ── ANALYSE GLOBALE ──────────────────────────────────
+  const globalTag=getTag(+p.icpj);
+  const posLabel={'Déf.':'défenseur','Mil.':'milieu de terrain','Att.':'attaquant','G':'gardien','—':'joueur de champ'}[p.poste]||'joueur';
+
+  let globalText=`<strong>${p.nom}</strong> est un ${posLabel} classé <em>${p.rg}${p.rg===1?'er':'ème'} sur ${calcData.length}</em> dans le corpus avec un ICPJ de <em>${f2(p.icpj)}/10</em> (${f2(p.pct)}%).`;
+
+  if(+p.pct>=70) globalText+=` Son profil est <strong>le plus complet de l'effectif analysé</strong>. Il représente l'actif stratégique prioritaire du club en termes de performance multidimensionnelle.`;
+  else if(+p.pct>=50) globalText+=` Son profil est <strong>solide et équilibré</strong>, avec des contributions positives dans la majorité des dimensions. Il constitue un pilier fiable pour le maintien en Botola Pro.`;
+  else if(+p.pct>=30) globalText+=` Son profil est <strong>hétérogène</strong> : certaines dimensions sont performantes, d'autres présentent des déficits significatifs qui nécessitent un programme de correction ciblé.`;
+  else globalText+=` Son profil révèle des <strong>déficits structurels importants</strong> dans plusieurs dimensions. Un programme de développement intensif est nécessaire avant d'envisager une titularisation régulière.`;
+
+  // Sofa compare
+  const ecartAbs=Math.abs(p.ecart);
+  const ecartTxt=ecartAbs>3?'très fortement surévalué (biais offensif majeur)':
+    ecartAbs>2?'significativement surévalué (biais offensif élevé)':
+    ecartAbs>1?'modérément surévalué':
+    ecartAbs>0.5?'légèrement surévalué':'cohérent avec l\'ICPJ';
+
+  const sofaHtml=`<div class="sofa-compare">
+    <div class="sofa-val"><div class="sv" style="color:var(--amber)">${f2(p.sofa)}</div><div class="sl">Note Sofascore</div></div>
+    <div class="sofa-arrow">→</div>
+    <div class="sofa-val"><div class="sv" style="color:var(--teal2)">${f2(p.icpj)}</div><div class="sl">ICPJ / 10</div></div>
+    <div class="sofa-arrow" style="color:#F08080">≠</div>
+    <div class="sofa-ecart">
+      <div class="se">${p.ecart.toFixed(2)}</div>
+      <div class="sel">Écart — joueur <strong style="color:#F08080">${ecartTxt}</strong> par Sofascore</div>
+    </div>
+  </div>`;
+
+  // ── FORCES ──────────────────────────────────────────
+  const forces=[];
+  dims.forEach(d=>{
+    const v=+p[d.key];
+    if(v>=7){
+      const msg={
+        iphys:`<strong>Dimension Physique (${f2(v)}/10) :</strong> Excellent volume de jeu, récupérations et présence défensive. Endurance et intensité au-dessus de la moyenne du corpus.`,
+        itact:`<strong>Dimension Tactique (${f2(v)}/10) :</strong> Discipline collective remarquable — interceptions, dégagements et discipline hors-jeux au-dessus de la moyenne. Compréhension du jeu sans ballon.`,
+        itech:`<strong>Dimension Technique (${f2(v)}/10) :</strong> Précision des passes, dribbles et créativité offensive au-dessus de la moyenne. Capacité à construire le jeu et à créer des occasions.`,
+        imen:`<strong>Dimension Comportementale (${f2(v)}/10) :</strong> Faible taux d'erreurs, de fautes et de cartons. Profil discipliné et fiable en toutes circonstances.`,
+      }[d.key];
+      forces.push(msg);
+    }
+  });
+  if(+p.pct>=60) forces.push(`<strong>Rang ICPJ (${p.rg}/${calcData.length}) :</strong> Positionnement dans le top tier de l'effectif — profil recommandé pour la titularisation régulière.`);
+
+  const forcesHtml=forces.length?forces.map(f=>`<div class="force-item"><div class="problem-icon">✅</div><div class="force-text">${f}</div></div>`).join(''):
+    '<div class="force-item"><div class="problem-icon">⚠</div><div class="force-text">Aucune dimension n\'atteint le seuil d\'excellence (≥7/10). Profil à développer sur toutes les dimensions.</div></div>';
+
+  // ── PROBLÈMES ────────────────────────────────────────
+  const problems=[];
+  dims.forEach(d=>{
+    const v=+p[d.key];
+    if(v<5){
+      const details={
+        iphys:{title:'Déficit physique sévère',
+          desc:`IPhys = ${f2(v)}/10. Minutes par match faibles et/ou récupérations insuffisantes. Le joueur ne peut pas soutenir l'intensité sur 90 min. Risque élevé de décrochage physique en fin de match.`},
+        itact:{title:'Déficit tactique critique',
+          desc:`ITact = ${f2(v)}/10. Discipline défensive collective insuffisante — interceptions rares, dégagements manquants, et/ou hors-jeux fréquents. Le joueur se perd dans l'organisation défensive collective. Problème majeur dans un contexte de lutte pour le maintien.`},
+        itech:{title:'Déficit technique significatif',
+          desc:`ITech = ${f2(v)}/10. Précision des passes en dessous de la moyenne, créativité offensive limitée. Difficulté à construire le jeu et à conserver le ballon sous pression.`},
+        imen:{title:'Déficit comportemental — Risque disciplinaire',
+          desc:`IMen = ${f2(v)}/10. Nombre élevé d'erreurs menant à un tir, fautes par match, et/ou cartons jaunes. Risque de suspension en match décisif et/ou de buts encaissés directement liés aux erreurs.`},
+      }[d.key];
+      problems.push(details);
+    }
+  });
+  const probHtml=problems.length?
+    problems.map(pb=>`<div class="problem-item"><div class="problem-icon">🔴</div><div class="problem-text"><strong>${pb.title}</strong><br>${pb.desc}</div></div>`).join(''):
+    '<div class="force-item"><div class="problem-icon">✅</div><div class="force-text"><strong>Aucun déficit critique (< 5/10)</strong> — Profil sans faiblesse majeure. Objectif = consolider les points forts et optimiser les dimensions moyennes.</div></div>';
+
+  // ── PÉRIODISATION TACTIQUE 4 SEMAINES ───────────────────────────────────
+  const weakest=dims.reduce((a,b)=>(+p[b.key]<+p[a.key]?b:a));
+  const strongest=dims.reduce((a,b)=>(+p[b.key]>+p[a.key]?b:a));
+
+  // Programmes par dimension la plus faible
+  const PROGS={
+    iphys:{
+      w1:{title:'Diagnostic physique & intégration',color:'#0E7C7B',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Activation physique légère.</strong> Séance de 45 min. Travail foncier aérobie à basse intensité. Identification des lacunes via LongoMatch (minutes de décrochage).'},
+          {d:'MAR',int:3,content:'<strong>Jeu de position 5v5.</strong> Emphase sur les sorties défensives et les courses sans ballon. Comptage des récupérations par pressing.'},
+          {d:'MER',int:1,content:'<strong>Repos actif.</strong> Étirements, bain froid, analyse vidéo individuelle (30 min) des séquences de décrochage physique du joueur.'},
+          {d:'JEU',int:4,content:'<strong>Match d\'entraînement 8v8.</strong> Focus : maintien de l\'intensité de la 60e à la 90e minute. Mesure du nombre d\'interventions défensives en seconde période.'},
+          {d:'VEN',int:3,content:'<strong>Travail spécifique récupérations.</strong> Exercices de pressing collectif. Objectif : +2 récupérations/match par rapport à la baseline ICPJ.'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong> Séance de 20 min. Revue tactique collective. Confirmation de la titularisation si amélioration physique constatée.'},
+          {d:'DIM',int:5,content:'<strong>Match officiel.</strong> Observation ciblée : tenue de l\'intensité sur 90 min. Recueil des statistiques Sofascore post-match.'},
+        ],
+        kpis:[['Récupérations/match cible S4','+2 vs baseline'],['Minutes/match cible','≥ 80 min'],['Pressing actions/match','+3 vs S1']]
+      },
+      w2:{title:'Surcharge & correction ciblée',color:'#0E7C7B',
+        days:[
+          {d:'LUN',int:3,content:'<strong>Circuit training spécifique football.</strong> 6 stations x 4 min : pressing, dégagements, duels aériens, course avec récupération, tacle, relance.'},
+          {d:'MAR',int:4,content:'<strong>Jeu à haute intensité 6v6.</strong> Règle : chaque récupération défensive = 1 point pour l\'équipe. Stimule la conscience défensive et le pressing actif.'},
+          {d:'MER',int:1,content:'<strong>Repos complet + analyse vidéo.</strong> Comparaison S1 vs S2 : évolution du nombre de récupérations et de la tenue physique.'},
+          {d:'JEU',int:4,content:'<strong>Jeu de transition 7v7.</strong> Le joueur doit effectuer 3 récupérations défensives minimum pour avoir le droit de jouer en attaque. Discipline physique + tactique.'},
+          {d:'VEN',int:3,content:'<strong>Travail d\'appuis spécifiques.</strong> Démarrages explosifs, changes de direction, dégagements aériens. Préparer le physique aux duels de la 2e période.'},
+          {d:'SAM',int:2,content:'<strong>Activation légère + revue collective.</strong> Visionnage des 5 meilleures récupérations de la semaine (renforcement positif).'},
+          {d:'DIM',int:5,content:'<strong>Match officiel.</strong> Évaluation : le joueur doit atteindre ≥ 7 récupérations/match et jouer ≥ 75 min sans décrochage physique.'},
+        ],
+        kpis:[['Récupérations S2 cible','≥ 7/match'],['Duels remportés cible','+5% vs baseline'],['Temps de jeu','≥ 75 min']]
+      },
+      w3:{title:'Intégration & match simulation',color:'#0E7C7B',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Récupération active.</strong> Natation ou vélo 30 min. Prévention des blessures de surmenage physique.'},
+          {d:'MAR',int:4,content:'<strong>Match simulé 11v11.</strong> Conditions de match officiel. Observation : pressing triggers, positions défensives, récupérations hautes.'},
+          {d:'MER',int:3,content:'<strong>Travail collectif défensif.</strong> Organisation des lignes, couvertures, sorties défensives coordonnées. Le joueur prend en charge des secteurs étendus.'},
+          {d:'JEU',int:4,content:'<strong>Jeu de contre-pressing.</strong> 6v6 dans un demi-terrain. Récupérer le ballon dans les 5 secondes après la perte. Intensité maximale.'},
+          {d:'VEN',int:2,content:'<strong>Travail individuel léger.</strong> Vidéo de ses meilleures séquences de la semaine. Feedback positif entraîneur.'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong> Confirmation tactique de sa place dans le système défensif.'},
+          {d:'DIM',int:5,content:'<strong>Match officiel S3.</strong> Recalcul des KPIs. Comparaison avec baseline ICPJ initial. Évaluation de l\'impact sur IPhys.'},
+        ],
+        kpis:[['IPhys cible S3','≥ baseline + 1.5 pts'],['Pressing réussi/match','≥ 4'],['Sorties défensives','+ 2 vs S1']]
+      },
+      w4:{title:'Consolidation & réévaluation ICPJ',color:'#0E7C7B',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Bilan physique.</strong> Tests de course (5-10-20m), endurance spécifique football. Comparaison avec les mesures initiales.'},
+          {d:'MAR',int:3,content:'<strong>Entraînement intégré normal.</strong> Le joueur est intégré au collectif comme titulaire standard. Maintien des acquis.'},
+          {d:'MER',int:3,content:'<strong>Travail de maintien des habitudes défensives.</strong> Routines de pressing et de récupération intégrées à l\'échauffement quotidien.'},
+          {d:'JEU',int:4,content:'<strong>Match simulé complet.</strong> Dernier test avant réévaluation ICPJ. Collecte des statistiques Sofascore pour recalcul.'},
+          {d:'VEN',int:2,content:'<strong>Entretien individuel.</strong> Présentation des nouvelles statistiques ICPJ. Discussion avec le joueur sur ses sensations physiques et son engagement.'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong>'},
+          {d:'DIM',int:5,content:'<strong>Match officiel S4 + Réévaluation ICPJ.</strong> Recalcul complet de l\'indice. Décision : consolidation ou poursuite du programme.'},
+        ],
+        kpis:[['ICPJ% final cible','+ 8 à 12 pts vs initial'],['IPhys cible finale','≥ 6.0/10'],['Continuité programme','Plan S5 si IPhys < 6']]
+      }
+    },
+    itact:{
+      w1:{title:'Diagnostic tactique & positionnement',color:'#F4A261',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Analyse vidéo collective.</strong> Visionnage des séquences défensives du joueur (LongoMatch). Identification des zones de perte d\'organisation. Dialogue avec l\'entraîneur.'},
+          {d:'MAR',int:3,content:'<strong>Travail de positionnement défensif.</strong> Exercices de shadow play (sans ballon). Automatisation des positions de repli dans le schéma collectif. 4-4-2 compact.'},
+          {d:'MER',int:1,content:'<strong>Repos actif + théorie tactique.</strong> 30 min de tableau blanc : principes de la Periodização Tática — organisation défensive, triggers de pressing, couvertures.'},
+          {d:'JEU',int:3,content:'<strong>Jeu de position 5v5+2 jokers.</strong> Focus sur les interceptions et les dégagements. Le joueur doit anticiper les passes adverses. Comptage des interceptions réussies.'},
+          {d:'VEN',int:3,content:'<strong>Travail sur les hors-jeux.</strong> Synchronisation avec la ligne défensive pour réduire les hors-jeux offensifs. Exercices spécifiques de timing de départ.'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong> Revue de sa zone de responsabilité dans le plan de jeu. Objectif match : 0 hors-jeux offensif + 2 interceptions minimum.'},
+          {d:'DIM',int:5,content:'<strong>Match officiel.</strong> Observation ciblée : interceptions, sorties défensives, hors-jeux. Post-match : analyse Sofascore + feedback vidéo.'},
+        ],
+        kpis:[['Interceptions/match cible S4','≥ + 2 vs baseline'],['Hors-jeux cible','≤ 0.05/match'],['Dégagements/match','+1 vs baseline']]
+      },
+      w2:{title:'Correction des automatismes défensifs',color:'#F4A261',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Revue vidéo S1.</strong> Identification des 3 erreurs tactiques récurrentes. Correction par répétition filmée.'},
+          {d:'MAR',int:4,content:'<strong>Exercice de fermeture d\'espaces.</strong> 6v4 : défense de 4 doit intercepter ou dégager sans faute ni hors-jeux en 8 secondes. Répétition x20.'},
+          {d:'MER',int:1,content:'<strong>Repos + mental.</strong> Visualisation des scénarios de jeu défensifs. Travail sur la lecture anticipée des trajectoires adverses.'},
+          {d:'JEU',int:4,content:'<strong>Jeu d\'organisation défensive.</strong> 8v8 dans 3/4 de terrain. Score = 0 si l\'équipe en défense concède un hors-jeux. Correction en temps réel par l\'entraîneur.'},
+          {d:'VEN',int:3,content:'<strong>Travail de pressing triggers.</strong> À quel moment presser ? Exercices de réaction au signal (balle longue, mauvais contrôle adverse, passe en retrait).'},
+          {d:'SAM',int:2,content:'<strong>Activation.</strong> Revue mentale des positions défensives clés. Confidence building : rappel des meilleures séquences de la semaine.'},
+          {d:'DIM',int:5,content:'<strong>Match officiel.</strong> Cible ITact : ≥ 4 interceptions ou dégagements, 0 hors-jeux, 0 erreur directement menant à un but.'},
+        ],
+        kpis:[['ITact cible S2','≥ 4.0/10'],['Fermetures d\'espaces/match','≥ 5'],['Erreurs tactiques','≤ 1/match']]
+      },
+      w3:{title:'Intégration collective défensive',color:'#F4A261',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Séance vidéo collective.</strong> L\'entraîneur présente les meilleures séquences défensives de l\'équipe. Le joueur identifie son rôle dans chacune.'},
+          {d:'MAR',int:4,content:'<strong>Jeu 11v11 à thème défensif.</strong> Règle : chaque interception réussie = -1 but adverse comptabilisé. Stimulation de la conscience défensive collective.'},
+          {d:'MER',int:3,content:'<strong>Travail de transition défense-attaque.</strong> Après une récupération, relance rapide en 3 passes max. Lier la discipline défensive à la créativité offensive.'},
+          {d:'JEU',int:4,content:'<strong>Match simulé complet.</strong> Focalisation sur le maintien de la ligne défensive sur 90 min. Mesure : hors-jeux, interceptions, dégagements par période de 30 min.'},
+          {d:'VEN',int:2,content:'<strong>Feedback individuel entraîneur.</strong> 20 min d\'entretien : présentation des statistiques de la semaine, recalibrage des objectifs S4.'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong>'},
+          {d:'DIM',int:5,content:'<strong>Match officiel S3.</strong> Recalcul intermédiaire ITact. Décision de titularisation S4 basée sur les résultats.'},
+        ],
+        kpis:[['ITact cible S3','≥ 5.0/10'],['Interceptions vs baseline','+3 total'],['Hors-jeux saison','Réduction 50%']]
+      },
+      w4:{title:'Consolidation & réévaluation',color:'#F4A261',
+        days:[
+          {d:'LUN',int:1,content:'<strong>Bilan tactique individuel.</strong> Présentation du nouveau profil ICPJ au joueur. Comparaison avec le profil initial.'},
+          {d:'MAR',int:3,content:'<strong>Entraînement collectif standard.</strong> Le joueur est intégré comme titulaire en défense. Maintien des automatismes acquis.'},
+          {d:'MER',int:3,content:'<strong>Travail de routine.</strong> 15 min quotidiens d\'exercices de positionnement défensif en début de séance.'},
+          {d:'JEU',int:4,content:'<strong>Match simulé.</strong> Dernière évaluation avant recalcul ICPJ final. Collecte des stats Sofascore.'},
+          {d:'VEN',int:2,content:'<strong>Entretien joueur.</strong> Présentation du nouveau ICPJ. Plan de suivi mensuel établi avec le staff.'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong>'},
+          {d:'DIM',int:5,content:'<strong>Match officiel S4 + Réévaluation ICPJ finale.</strong> Calcul du nouvel ITact. Validation ou poursuite du programme.'},
+        ],
+        kpis:[['ITact cible finale','≥ 5.5/10'],['ICPJ% cible finale','+ 10 à 15 pts'],['Rapport hors-jeux/match','≤ 0.05']]
+      }
+    },
+    itech:{
+      w1:{title:'Diagnostic technique & confiance',color:'#6DD4A0',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Tests de passe et de contrôle.</strong> Évaluation de la précision sur courte (< 15m), moyenne (15-30m) et longue distance (> 30m). Baseline documentée.'},
+          {d:'MAR',int:3,content:'<strong>Rondos 5v2.</strong> Emphase sur la précision des passes sous pression. Objectif : augmenter le % de passes réussies de 5 points par rapport à la baseline Sofascore.'},
+          {d:'MER',int:1,content:'<strong>Repos + analyse vidéo.</strong> Visionnage des séquences de perte de balle du joueur. Identification des moments de panique technique.'},
+          {d:'JEU',int:3,content:'<strong>Travail de dribble et de prise de décision.</strong> Circuits avec obstacles, 1v1, sortie de pressing. Focus sur la vitesse de décision sous pression.'},
+          {d:'VEN',int:3,content:'<strong>Finition et tirs.</strong> 20 min de travail sur les tirs cadrés depuis les zones de conclusion habituelles du joueur. Objectif : +0.2 TC/match.'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong> Revue tactique. Confiance technique : rappel des meilleures séquences de la semaine.'},
+          {d:'DIM',int:5,content:'<strong>Match officiel.</strong> Observation : précision passes, dribbles réussis, passes clés créées. Collecte Sofascore.'},
+        ],
+        kpis:[['Prec% passes cible S4','≥ baseline + 5%'],['Dribbles réussis cible','≥ baseline + 10%'],['Passes clés/match','+0.3 vs baseline']]
+      },
+      w2:{title:'Développement technique sous pression',color:'#6DD4A0',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Revue vidéo des pertes de balle S1.</strong> Catégorisation : erreur de contrôle, mauvaise décision, pression adverse. Plan de correction par catégorie.'},
+          {d:'MAR',int:4,content:'<strong>Jeu à touches limitées 4v4.</strong> Chaque joueur a 2 touches maximum. Développe la vitesse de décision et la précision sous contrainte de temps.'},
+          {d:'MER',int:2,content:'<strong>Travail individuel de finesse technique.</strong> Passes longues, centres, frappes de loin. 45 min de répétition. 50 répétitions de chaque geste.'},
+          {d:'JEU',int:4,content:'<strong>Jeu de création 7v7.</strong> Chaque passe clé = 2 points. Stimule la créativité offensive et la prise de risque technique calculée.'},
+          {d:'VEN',int:3,content:'<strong>1v1 offensif.</strong> Le joueur pratique 20 dribbles en duel direct. Identification du geste de dribble dominant et consolidation.'},
+          {d:'SAM',int:2,content:'<strong>Activation + préparation mentale.</strong> Visualisation des gestes techniques clés avant le match.'},
+          {d:'DIM',int:5,content:'<strong>Match officiel.</strong> Cible : précision passes ≥ 78%, au moins 1 dribble réussi, 1 passe clé créée.'},
+        ],
+        kpis:[['ITech cible S2','≥ 5.0/10'],['Précision passes min','≥ 78%'],['Créations de chances/match','≥ 1']]
+      },
+      w3:{title:'Intégration offensive dans le collectif',color:'#6DD4A0',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Séance vidéo collective.</strong> Meilleures séquences offensives de l\'équipe. Le joueur identifie son rôle dans les combinaisons.'},
+          {d:'MAR',int:4,content:'<strong>Travail de combinaisons à 3.</strong> Triangle passe-et-va. Développe la fluidité technique en mouvement et la connexion avec les partenaires.'},
+          {d:'MER',int:3,content:'<strong>Travail de pressing et de relance.</strong> Technique après récupération : qualité de la première passe. Connexion avec l\'IPhys.'},
+          {d:'JEU',int:4,content:'<strong>Match simulé 11v11.</strong> Le joueur joue dans sa position habituelle. Focus : densité technique (nb de touches par match, précision, vitesse de jeu).'},
+          {d:'VEN',int:2,content:'<strong>Feedback individuel.</strong> Comparaison vidéo S1 vs S3. Évolution visible de la précision et de la créativité.'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong>'},
+          {d:'DIM',int:5,content:'<strong>Match officiel S3.</strong> Recalcul intermédiaire ITech. Ajustement du programme S4 selon les résultats.'},
+        ],
+        kpis:[['ITech cible S3','≥ 5.5/10'],['Passes longues réussies','+10% vs baseline'],['Dribbles S3/S1 ratio','≥ 1.3']]
+      },
+      w4:{title:'Consolidation & réévaluation',color:'#6DD4A0',
+        days:[
+          {d:'LUN',int:1,content:'<strong>Bilan technique individuel.</strong> Présentation des statistiques S4. Comparaison avec la baseline initiale.'},
+          {d:'MAR',int:3,content:'<strong>Entraînement collectif standard.</strong> Le joueur intégré comme créateur de jeu. Maintien des automatismes techniques.'},
+          {d:'MER',int:3,content:'<strong>Routine technique quotidienne.</strong> 10 min de rondos et de finesse en début de séance.'},
+          {d:'JEU',int:4,content:'<strong>Match simulé complet.</strong> Collecte des statistiques pour recalcul ICPJ final.'},
+          {d:'VEN',int:2,content:'<strong>Entretien joueur + présentation nouveau ICPJ.</strong>'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong>'},
+          {d:'DIM',int:5,content:'<strong>Match officiel S4 + Réévaluation ICPJ finale.</strong>'},
+        ],
+        kpis:[['ITech cible finale','≥ 6.0/10'],['ICPJ% cible finale','+ 8 à 12 pts'],['Précision passes finale','≥ 80%']]
+      }
+    },
+    imen:{
+      w1:{title:'Diagnostic comportemental & gestion émotionnelle',color:'#F08080',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Entretien individuel approfondi.</strong> Discussion sur les situations de jeu générant des fautes et des cartons. Identification des déclencheurs émotionnels et des contextes à risque.'},
+          {d:'MAR',int:3,content:'<strong>Entraînement normal.</strong> L\'entraîneur observe les comportements sous pression. Identification des réactions aux stimuli adversatifs (tacle dur, arbitrage défavorable).'},
+          {d:'MER',int:1,content:'<strong>Repos + travail mental.</strong> Techniques de gestion du stress : respiration diaphragmatique, routines pré-match de stabilisation émotionnelle. Consultation avec un préparateur mental si disponible.'},
+          {d:'JEU',int:3,content:'<strong>Jeu de contact contrôlé.</strong> Exercices de duel sans faute. L\'arbitre siffle chaque contact excessif immédiatement. Développe la maîtrise du geste technique défensif propre.'},
+          {d:'VEN',int:3,content:'<strong>Travail de prise de décision sous pression.</strong> Situation : 1 but de retard, 75e minute, adversaire en contre-attaque. Répétition des gestes défensifs sans faute.'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong> Routines de stabilisation émotionnelle établies en S1. Rappel des objectifs comportementaux du match.'},
+          {d:'DIM',int:5,content:'<strong>Match officiel.</strong> Observation : fautes commises, cartons, erreurs directes. Contexte de chaque faute documenté.'},
+        ],
+        kpis:[['Fautes/match cible S4','≤ 0.7/match'],['Cart_J cible S4','0'],['Cart_R cible S4','0'],['Erreurs→tir saison','Réduction 40%']]
+      },
+      w2:{title:'Correction comportementale ciblée',color:'#F08080',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Revue vidéo des fautes S1.</strong> Catégorisation par type : tacle tardif, intervention bras, contestation. Pour chaque type : quel geste alternatif propre était possible ?'},
+          {d:'MAR',int:3,content:'<strong>Duels techniques sans faute.</strong> 1v1 en situation de jeu réel. Règle : toute faute = sortie du joueur pendant 2 min. Développe la discipline par conséquence immédiate.'},
+          {d:'MER',int:2,content:'<strong>Vidéo des meilleurs défenseurs Botola Pro.</strong> Analyse des techniques de tacle propre, d\'interposition, et de gestion des duels aériens sans contact.'},
+          {d:'JEU',int:4,content:'<strong>Jeu de duels intensifs.</strong> 5v5, petits buts. Intensité match officiel. Emphase sur la lecture anticipée pour éviter le contact tardif.'},
+          {d:'VEN',int:3,content:'<strong>Simulation de situations à risque.</strong> Contre-attaque adverse, tir ennemi dans la surface, joueur adverse en 1v1. Répétition des gestes défensifs propres.'},
+          {d:'SAM',int:2,content:'<strong>Préparation mentale spécifique.</strong> Visualisation des 3 situations les plus à risque du match à venir. Réponse émotionnelle entraînée.'},
+          {d:'DIM',int:5,content:'<strong>Match officiel.</strong> Cible : 0 carton, ≤ 1 faute/match, 0 erreur directement menant à un tir.'},
+        ],
+        kpis:[['IMen cible S2','≥ 5.0/10'],['Fautes S2 cible','≤ 1.0/match'],['Cart_J+Cart_R S2','0']]
+      },
+      w3:{title:'Intégration disciplinaire au jeu collectif',color:'#F08080',
+        days:[
+          {d:'LUN',int:2,content:'<strong>Bilan intermédiaire.</strong> Présentation des indicateurs comportementaux à mi-programme. Visualisation de l\'évolution.'},
+          {d:'MAR',int:3,content:'<strong>Entraînement collectif normal.</strong> Intégration des automatismes défensifs propres dans le jeu d\'équipe. Les partenaires valident ou signalent les fautes.'},
+          {d:'MER',int:3,content:'<strong>Travail de gestion de l\'adversité.</strong> Scénarios de match difficile : retard de 2 buts, arbitrage contestable. Comment maintenir la discipline ?'},
+          {d:'JEU',int:4,content:'<strong>Match simulé.</strong> Scénario pression maximale. L\'entraîneur crée des situations de frustration contrôlée pour tester la résistance émotionnelle.'},
+          {d:'VEN',int:2,content:'<strong>Entretien de suivi.</strong> Feedback sur l\'évolution comportementale. Ajustement du plan S4.'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong>'},
+          {d:'DIM',int:5,content:'<strong>Match officiel S3.</strong> Recalcul intermédiaire IMen. Décision sur la continuation du programme.'},
+        ],
+        kpis:[['IMen cible S3','≥ 5.5/10'],['Fautes S3','≤ 0.8/match'],['Erreurs→tir S3','≤ 2 total']]
+      },
+      w4:{title:'Consolidation & réévaluation',color:'#F08080',
+        days:[
+          {d:'LUN',int:1,content:'<strong>Bilan comportemental.</strong> Présentation statistiques S4. Comparaison avec la baseline initiale. Visualisation de la progression.'},
+          {d:'MAR',int:3,content:'<strong>Entraînement collectif standard.</strong> Maintien des routines comportementales. Le joueur est un modèle de discipline pour l\'équipe.'},
+          {d:'MER',int:3,content:'<strong>Routine disciplinaire quotidienne.</strong> 5 min de revue mentale des comportements à risque avant chaque séance.'},
+          {d:'JEU',int:4,content:'<strong>Match simulé complet.</strong> Collecte des statistiques comportementales pour recalcul ICPJ.'},
+          {d:'VEN',int:2,content:'<strong>Entretien final.</strong> Présentation du nouveau IMen et ICPJ. Plan de suivi mensuel.'},
+          {d:'SAM',int:2,content:'<strong>Activation pré-match.</strong>'},
+          {d:'DIM',int:5,content:'<strong>Match officiel S4 + Réévaluation ICPJ finale.</strong>'},
+        ],
+        kpis:[['IMen cible finale','≥ 6.0/10'],['ICPJ% cible finale','+ 8 à 15 pts'],['Cart_J+Cart_R','0 restants']]
+      }
+    }
+  };
+
+  const prog=PROGS[weakest.key];
+  const weekColors=['#0E7C7B','#F4A261','#6DD4A0','#F08080'];
+  const weekBgs=['rgba(14,124,123,.12)','rgba(244,162,97,.12)','rgba(45,155,111,.12)','rgba(230,57,70,.12)'];
+
+  const weeksHtml=Object.values(prog).map((wk,wi)=>{
+    const dots=n=>[...Array(5)].map((_,i)=>`<div class="dot ${i<n?'dot-on':'dot-off'}"></div>`).join('');
+    const daysHtml=wk.days.map(day=>`
+      <div class="day-row">
+        <span class="day-label">${day.d}</span>
+        <div class="day-content">
+          ${day.content}
+          <div class="intensity-dots">${dots(day.int)}</div>
+        </div>
+      </div>`).join('');
+    const kpisHtml=wk.kpis.map(k=>`<div class="kpi-target"><span>${k[0]}</span><span>${k[1]}</span></div>`).join('');
+    return `<div class="week-card">
+      <div class="week-header" style="background:${weekBgs[wi]}">
+        <div>
+          <div class="week-num">SEMAINE ${wi+1}</div>
+          <div class="week-title" style="color:${weekColors[wi]}">${wk.title}</div>
+        </div>
+      </div>
+      <div class="week-body">
+        ${daysHtml}
+        <div style="margin-top:.75rem;padding-top:.75rem;border-top:1px solid var(--border)">
+          <div style="font-size:10px;font-weight:700;color:var(--gray);letter-spacing:.06em;margin-bottom:.5rem">INDICATEURS CIBLES</div>
+          ${kpisHtml}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // ── RENDER FINAL ────────────────────────────────────
+  document.getElementById('analyse-content').innerHTML=`
+
+    <div class="sec-title">Profil dimensionnel — ${p.nom}</div>
+    <div class="profile-grid">${profileHtml}</div>
+
+    ${sofaHtml}
+
+    <div class="g2">
+      <div class="analysis-section card-g" style="border-left:3px solid var(--green)">
+        <h3 style="color:#6DD4A0">✅ Forces identifiées</h3>
+        ${forcesHtml}
+      </div>
+      <div class="analysis-section card-r" style="border-left:3px solid var(--red)">
+        <h3 style="color:#F08080">🔴 Problèmes à corriger</h3>
+        ${probHtml}
+      </div>
+    </div>
+
+    <div class="analysis-section" style="border-left:3px solid var(--teal)">
+      <h3 style="color:var(--teal2)">📊 Analyse globale</h3>
+      <div class="analysis-text">${globalText}</div>
+    </div>
+
+    <div class="sec-title" style="margin-top:1.5rem">
+      Programme de Périodisation Tactique — 4 semaines
+      <span class="pill pill-a" style="margin-left:8px">Focus : Dimension ${weakest.label} — ${f2(+p[weakest.key])}/10</span>
+    </div>
+    <div class="card" style="margin-bottom:1rem;background:rgba(244,162,97,.06);border-color:rgba(244,162,97,.2)">
+      <p style="font-size:12px;color:var(--gray)">
+        <strong style="color:var(--amber)">Méthode :</strong> Periodização Tática (Vítor Frade, Univ. Porto).
+        La dimension la plus faible (<em>${weakest.label} = ${f2(+p[weakest.key])}/10</em>) est ciblée.
+        Chaque semaine suit le cycle : Récupération (L) → Développement (M-J) → Activation (V-S) → Match (D).
+        Les <span style="color:var(--teal2)">● dots d'intensité</span> indiquent la charge de travail (1=légère → 5=maximale).
+      </p>
+    </div>
+    <div class="week-grid">${weeksHtml}</div>
+
+    <div class="card" style="margin-top:1rem;background:rgba(14,124,123,.06);border-color:rgba(14,124,123,.2)">
+      <div style="font-size:12px;font-weight:700;color:var(--teal2);margin-bottom:.5rem">Recommandation managériale finale — ${p.nom}</div>
+      <div style="font-size:12.5px;color:var(--gray);line-height:1.8">
+        À l'issue de ce programme de 4 semaines, recalculer l'ICPJ avec les nouvelles données Sofascore.
+        Si la dimension <strong style="color:var(--white)">${weakest.label}</strong> atteint ≥ 5.5/10, envisager la <strong style="color:var(--white)">titularisation régulière</strong>.
+        La dimension la plus forte (<em>${strongest.label} = ${f2(+p[strongest.key])}/10</em>) doit être <strong style="color:var(--white)">préservée et valorisée</strong> dans les exercices collectifs.
+        ${+p.pct<30?`<br><strong style="color:#F08080">⚠ Note :</strong> Compte tenu du ICPJ% de ${f2(p.pct)}%, évaluer si ce profil correspond au niveau Botola Pro 1 ou à une valorisation sur un marché plus adapté à son stade de développement.`:''}
+      </div>
+    </div>
+  `;
+  window.scrollTo(0, document.getElementById('analyse-content').offsetTop - 80);
+  toast(`✓ Analyse générée — ${p.nom}`);
+}
+
+// Patch showV to handle analyse
+const _origShowV = showV;
+function showV(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  if(event&&event.target) event.target.classList.add('active');
+  if(id==='calcul') runCalc();
+  if(id==='resultats') renderResults();
+  if(id==='preuve') renderProofSelect();
+  if(id==='analyse') renderAnalyseSelect();
+}
+
+// ══════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+// ══════════════════════════════════════════════════════
+// VUE 7 — OBSERVATION LIVE
+// ══════════════════════════════════════════════════════
+
+// ── STATE ──
+let liveState = {
+  half: 0,
+  timerSeconds: 0,
+  timerRunning: false,
+  timerInterval: null,
+  selectedPlayer: null,
+  lineup: [],       // [{nom, poste, position:{x,y}, color}]
+  actions: [],      // [{id, minute, playerIdx, type, label, icon, color, ts}]
+};
+
+// ── FORMATIONS ──
+const FORMATIONS = {
+  '442': {
+    name:'4-4-2',
+    positions:[
+      {pos:'G',   x:50, y:92},
+      {pos:'DD',  x:80, y:75},{pos:'DC',x:60,y:75},{pos:'DC',x:40,y:75},{pos:'DG',x:20,y:75},
+      {pos:'MD',  x:78, y:52},{pos:'MC',x:58,y:52},{pos:'MC',x:42,y:52},{pos:'MG',x:22,y:52},
+      {pos:'ATT', x:65, y:22},{pos:'ATT',x:35,y:22},
+    ]
+  },
+  '433': {
+    name:'4-3-3',
+    positions:[
+      {pos:'G',   x:50, y:92},
+      {pos:'DD',  x:80, y:75},{pos:'DC',x:60,y:75},{pos:'DC',x:40,y:75},{pos:'DG',x:20,y:75},
+      {pos:'MC',  x:70, y:52},{pos:'MC',x:50,y:48},{pos:'MC',x:30,y:52},
+      {pos:'AD',  x:80, y:22},{pos:'AC',x:50,y:15},{pos:'AG',x:20,y:22},
+    ]
+  },
+  '352': {
+    name:'3-5-2',
+    positions:[
+      {pos:'G',   x:50, y:92},
+      {pos:'DC',  x:70, y:75},{pos:'DC',x:50,y:78},{pos:'DC',x:30,y:75},
+      {pos:'PD',  x:88, y:52},{pos:'MC',x:68,y:52},{pos:'MC',x:50,y:48},{pos:'MC',x:32,y:52},{pos:'PG',x:12,y:52},
+      {pos:'ATT', x:65, y:22},{pos:'ATT',x:35,y:22},
+    ]
+  },
+  '4231': {
+    name:'4-2-3-1',
+    positions:[
+      {pos:'G',   x:50, y:92},
+      {pos:'DD',  x:80, y:75},{pos:'DC',x:60,y:75},{pos:'DC',x:40,y:75},{pos:'DG',x:20,y:75},
+      {pos:'MD',  x:62, y:58},{pos:'MD',x:38,y:58},
+      {pos:'AD',  x:78, y:36},{pos:'AM',x:50,y:32},{pos:'AG',x:22,y:36},
+      {pos:'ATT', x:50, y:15},
+    ]
+  },
+  '532': {
+    name:'5-3-2',
+    positions:[
+      {pos:'G',   x:50, y:92},
+      {pos:'PD',  x:90, y:65},{pos:'DC',x:70,y:75},{pos:'DC',x:50,y:78},{pos:'DC',x:30,y:75},{pos:'PG',x:10,y:65},
+      {pos:'MC',  x:70, y:48},{pos:'MC',x:50,y:45},{pos:'MC',x:30,y:48},
+      {pos:'ATT', x:65, y:22},{pos:'ATT',x:35,y:22},
+    ]
+  },
+};
+
+// ── ACTION TYPES ──
+const ACTION_TYPES = [
+  // Offensif dangereux
+  {key:'sprint_danger', label:'Sprint vers but', icon:'⚡', color:'#E63946', category:'danger',
+   desc:'Sprint direct vers le but adverse avec accélération'},
+  {key:'accel_adv',    label:'Accélération adv.', icon:'🏃', color:'#F4A261', category:'danger',
+   desc:'Accélération vers la zone adverse, pression sur défense'},
+  {key:'dribble_good', label:'Dribble + danger', icon:'⚽', color:'#F4A261', category:'danger',
+   desc:'Dribble raté mais création de danger réel'},
+  {key:'pressing',     label:'Pressing haut',  icon:'🔥', color:'#C05621', category:'pressing',
+   desc:'Pressing sur porteur adverse dans sa propre moitié'},
+  // Défensif
+  {key:'recup_sprint', label:'Récup. sprint',  icon:'🛡', color:'#0E7C7B', category:'defense',
+   desc:'Récupération après sprint de retour défensif'},
+  {key:'interc_real',  label:'Interception',   icon:'✂', color:'#0E7C7B', category:'defense',
+   desc:'Interception réelle d\'une passe adverse'},
+  {key:'couv_espace',  label:'Couv. espace',   icon:'📐', color:'#1B5E20', category:'defense',
+   desc:'Couverture d\'un espace laissé par partenaire'},
+  {key:'duel_remporte',label:'Duel remporté',  icon:'💪', color:'#2D9B6F', category:'defense',
+   desc:'Duel physique remporté (tacle, dégagement)'},
+  // Possession
+  {key:'poss_cassee',  label:'Poss. cassée',   icon:'❌', color:'#8B0000', category:'poss_neg',
+   desc:'Possession perdue par faute de technique ou décision'},
+  {key:'poss_gagnee',  label:'Poss. gardée',   icon:'🔄', color:'#4A90E2', category:'poss_pos',
+   desc:'Conservation du ballon sous pression adverse'},
+  {key:'transition_ok',label:'Transition +',   icon:'↗', color:'#6D28D9', category:'transition',
+   desc:'Bonne transition défense→attaque rapide'},
+  {key:'mvt_sans_balle',label:'Mvt sans balle',icon:'👻', color:'#555555', category:'tactical',
+   desc:'Déplacement intelligent sans ballon (Sofascore aveugle)'},
+];
+
+const POS_COLORS = {
+  'G':'#555555','DD':'#0E7C7B','DC':'#0E7C7B','DG':'#0E7C7B',
+  'PD':'#0E7C7B','PG':'#0E7C7B',
+  'MC':'#C05621','MD':'#C05621','MG':'#C05621','AM':'#C05621',
+  'ATT':'#E63946','AD':'#E63946','AC':'#E63946','AG':'#E63946',
+  'MD':'#8B5CF6',
+};
+
+// ── TIMER ──
+function startTimer(){
+  if(liveState.timerRunning) return;
+  if(liveState.half===0){ toast('⚠ Sélectionnez d\'abord une mi-temps'); return; }
+  liveState.timerRunning=true;
+  liveState.timerInterval=setInterval(()=>{
+    liveState.timerSeconds++;
+    document.getElementById('action-minute').value=Math.min(90,Math.ceil(liveState.timerSeconds/60));
+    updateTimerDisplay();
+  },1000);
+  toast('▶ Chrono démarré');
+}
+function pauseTimer(){
+  clearInterval(liveState.timerInterval);
+  liveState.timerRunning=false;
+  toast('⏸ Pause');
+}
+function updateTimerDisplay(){
+  const base=(liveState.half===2)?45:0;
+  const total=base*60+liveState.timerSeconds;
+  const m=String(Math.floor(total/60)).padStart(2,'0');
+  const s=String(total%60).padStart(2,'0');
+  document.getElementById('live-timer').textContent=m+':'+s;
+}
+function setHalf(n){
+  liveState.half=n;
+  liveState.timerSeconds=0;
+  clearInterval(liveState.timerInterval);
+  liveState.timerRunning=false;
+  updateTimerDisplay();
+  document.getElementById('btn-1h').className='half-btn'+(n===1?' active':'');
+  document.getElementById('btn-2h').className='half-btn'+(n===2?' active':'');
+  const adv=document.getElementById('adv-name').value||'Adversaire';
+  document.getElementById('live-match-info').textContent=`OD vs ${adv} — ${n===1?'1ère':'2ème'} mi-temps`;
+  toast(`✓ ${n===1?'1ère':'2ème'} mi-temps`);
+}
+
+// ── LINEUP GRID ──
+// Add new formations
+FORMATIONS['343']={name:'3-4-3',positions:[
+  {pos:'G',x:50,y:92},
+  {pos:'DC',x:70,y:76},{pos:'DC',x:50,y:79},{pos:'DC',x:30,y:76},
+  {pos:'MD',x:75,y:54},{pos:'MC',x:58,y:50},{pos:'MC',x:42,y:50},{pos:'MG',x:25,y:54},
+  {pos:'AD',x:78,y:22},{pos:'AC',x:50,y:15},{pos:'AG',x:22,y:22},
+]};
+FORMATIONS['451']={name:'4-5-1',positions:[
+  {pos:'G',x:50,y:92},
+  {pos:'DD',x:80,y:75},{pos:'DC',x:60,y:75},{pos:'DC',x:40,y:75},{pos:'DG',x:20,y:75},
+  {pos:'MD',x:82,y:50},{pos:'MC',x:65,y:48},{pos:'MC',x:50,y:45},{pos:'MC',x:35,y:48},{pos:'MG',x:18,y:50},
+  {pos:'ATT',x:50,y:18},
+]};
+
+let lineupMode = 'import';
+
+function setLineupMode(mode, btn){
+  lineupMode = mode;
+  document.querySelectorAll('#mode-btn-import,#mode-btn-manual,#mode-btn-mixed').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const qp = document.getElementById('quick-entry-panel');
+  qp.style.display = (mode==='manual'||mode==='mixed') ? 'block' : 'none';
+  if(mode==='manual'||mode==='mixed') buildQuickFields();
+  renderFormation();
+}
+
+function buildQuickFields(){
+  const fk=document.getElementById('formation-select').value;
+  const f=FORMATIONS[fk];
+  const qf=document.getElementById('quick-fields');
+  qf.innerHTML=f.positions.map((fp,i)=>`
+    <div style="display:flex;flex-direction:column;gap:3px">
+      <label style="font-size:10px;color:var(--teal2);font-weight:700">${i+1}. ${fp.pos}</label>
+      <input id="quick-${i}" placeholder="Nom du joueur..."
+        value="${liveState.lineup[i]?liveState.lineup[i].nom:''}"
+        style="background:var(--mid);border:1px solid var(--border);color:var(--white);padding:6px 8px;border-radius:6px;font-size:12px"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();const nx=document.getElementById('quick-'+(${i}+1));if(nx)nx.focus();}"
+      >
+    </div>`).join('');
+  // Focus first empty
+  setTimeout(()=>{
+    for(let i=0;i<f.positions.length;i++){
+      const el=document.getElementById('quick-'+i);
+      if(el&&!el.value){el.focus();break;}
+    }
+  },100);
+}
+
+function applyQuickEntry(){
+  const fk=document.getElementById('formation-select').value;
+  const f=FORMATIONS[fk];
+  f.positions.forEach((fp,i)=>{
+    const inp=document.getElementById('quick-'+i);
+    if(inp&&inp.value.trim()&&liveState.lineup[i]){
+      liveState.lineup[i].nom=inp.value.trim();
+    }
+  });
+  renderLineupGrid();
+  toast('✓ Noms appliqués — '+liveState.lineup.filter(p=>p.nom&&!p.nom.startsWith('Joueur')).length+' joueurs configurés');
+}
+
+function renderFormation(){
+  const fk=document.getElementById('formation-select').value;
+  const f=FORMATIONS[fk];
+  const pool=players.length?players:[];
+  const grid=document.getElementById('lineup-grid');
+  // Init lineup if empty or formation changed
+  if(!liveState.lineup.length || liveState.lineup.length !== f.positions.length){
+    liveState.lineup=f.positions.map((fp,i)=>({
+      nom: pool[i]?pool[i].nom:'Joueur '+(i+1),
+      poste: fp.pos,
+      position:{x:fp.x,y:fp.y},
+      color: POS_COLORS[fp.pos]||'#555',
+      playerIdx: i,
+    }));
+  } else {
+    // Just update positions for new formation
+    f.positions.forEach((fp,i)=>{
+      if(liveState.lineup[i]){
+        liveState.lineup[i].poste=fp.pos;
+        liveState.lineup[i].position={x:fp.x,y:fp.y};
+        liveState.lineup[i].color=POS_COLORS[fp.pos]||'#555';
+      }
+    });
+  }
+  if(lineupMode==='manual'||lineupMode==='mixed') buildQuickFields();
+  renderLineupGrid();
+}
+
+function renderLineupGrid(){
+  const pool=players.length?players:[];
+  const grid=document.getElementById('lineup-grid');
+  grid.innerHTML='';
+  liveState.lineup.forEach((pl,i)=>{
+    const hasName = pl.nom && !pl.nom.startsWith('Joueur ');
+    const div=document.createElement('div');
+    div.className='player-slot '+(hasName?'filled':'');
+    div.style.cssText='background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.6rem';
+    // Position badge
+    const posBg=pl.color||'#555';
+    div.innerHTML=`
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">
+        <div style="background:${posBg};color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px">${pl.poste}</div>
+        <span style="font-size:10px;color:var(--gray)">#${i+1}</span>
+      </div>
+      ${(lineupMode==='import'||lineupMode==='mixed')&&pool.length?`
+      <select data-idx="${i}" onchange="assignPlayerSlot(this)"
+        style="background:var(--mid);border:1px solid var(--border);color:var(--white);padding:4px 6px;border-radius:5px;font-size:11px;width:100%;margin-bottom:4px">
+        <option value="">— Excel importé —</option>
+        ${pool.map((p,pi)=>`<option value="${pi}" ${liveState.lineup[i]&&liveState.lineup[i].nom===p.nom?'selected':''}>${p.nom}</option>`).join('')}
+      </select>`:''}
+      ${(lineupMode==='manual'||lineupMode==='mixed')?`
+      <input id="slot-input-${i}" placeholder="Écrire le nom..."
+        value="${hasName?pl.nom:''}"
+        style="background:var(--mid);border:1px solid var(--border);color:var(--white);padding:4px 6px;border-radius:5px;font-size:11px;width:100%;margin-bottom:4px"
+        oninput="updateSlotName(${i},this.value)"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();const nx=document.getElementById('slot-input-'+(${i}+1));if(nx)nx.focus();}"
+      >`:''}
+      <div style="font-size:12px;font-weight:700;color:${hasName?'var(--white)':'var(--gray)'}" id="slot-label-${i}">
+        ${hasName?pl.nom:'Non assigné'}
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+
+function updateSlotName(idx, val){
+  if(liveState.lineup[idx]){
+    liveState.lineup[idx].nom = val.trim() || 'Joueur '+(idx+1);
+    const lbl=document.getElementById('slot-label-'+idx);
+    if(lbl) lbl.textContent=liveState.lineup[idx].nom;
+    lbl.style.color=val.trim()?'var(--white)':'var(--gray)';
+  }
+}
+
+function assignPlayerSlot(sel){
+  const idx=+sel.dataset.idx;
+  if(sel.value!==''&&players[+sel.value]){
+    const p=players[+sel.value];
+    liveState.lineup[idx].nom=p.nom;
+    liveState.lineup[idx].playerIdx=+sel.value;
+    const inp=document.getElementById('slot-input-'+idx);
+    if(inp) inp.value=p.nom;
+    const lbl=document.getElementById('slot-label-'+idx);
+    if(lbl){lbl.textContent=p.nom;lbl.style.color='var(--white)';}
+    toast('✓ '+p.nom+' assigné');
+  }
+}
+
+function assignPlayer(sel){
+  // kept for backward compat — now handled by assignPlayerSlot
+  assignPlayerSlot(sel);
+}
+
+// ── PITCH ──
+function buildPitch(){
+  if(!liveState.lineup.length) renderFormation();
+  const container=document.getElementById('pitch-players');
+  container.innerHTML='';
+  liveState.lineup.forEach((pl,i)=>{
+    const div=document.createElement('div');
+    div.className='pitch-player';
+    div.style.left=pl.position.x+'%';
+    div.style.top=pl.position.y+'%';
+    div.dataset.idx=i;
+    div.innerHTML=`<div class="pp-dot" style="background:${pl.color}">${pl.poste}</div>
+      <div class="pp-name">${pl.nom.split(' ').slice(-1)[0]}</div>`;
+    div.onclick=()=>selectPitchPlayer(i,div);
+    container.appendChild(div);
+  });
+  buildActionPad();
+}
+
+function selectPitchPlayer(idx,el){
+  document.querySelectorAll('.pitch-player').forEach(p=>p.classList.remove('selected'));
+  el.classList.add('selected');
+  liveState.selectedPlayer=idx;
+  const pl=liveState.lineup[idx];
+  document.getElementById('selected-player-info').style.display='block';
+  document.getElementById('sel-player-name').textContent=pl.nom;
+  document.getElementById('sel-player-pos').textContent='Poste : '+pl.poste;
+}
+
+// ── ACTION PAD ──
+function buildActionPad(){
+  const pad=document.getElementById('action-pad');
+  const cats=[
+    {key:'danger', label:'DANGER', color:'#C0392B'},
+    {key:'pressing',label:'PRESSING',color:'#E65100'},
+    {key:'defense',label:'DÉFENSE',color:'#0E7C7B'},
+    {key:'poss_neg',label:'POSS −',color:'#8B0000'},
+    {key:'poss_pos',label:'POSS +',color:'#4A90E2'},
+    {key:'transition',label:'TRANSIT.',color:'#6D28D9'},
+    {key:'tactical',label:'TACTIQUE',color:'#555555'},
+  ];
+  pad.innerHTML='';
+  ACTION_TYPES.forEach(a=>{
+    const btn=document.createElement('button');
+    btn.className='action-btn';
+    btn.style.background=a.color+'CC';
+    btn.innerHTML=`<span class="ab-ico">${a.icon}</span><span>${a.label}</span><span class="ab-cnt" id="cnt-${a.key}">0</span>`;
+    btn.title=a.desc;
+    btn.onclick=()=>logAction(a);
+    pad.appendChild(btn);
+  });
+}
+
+function logAction(actionType){
+  if(liveState.selectedPlayer===null){ toast('⚠ Sélectionnez un joueur sur le terrain d\'abord'); return; }
+  const min=+document.getElementById('action-minute').value||1;
+  const pl=liveState.lineup[liveState.selectedPlayer];
+  const action={
+    id: Date.now(),
+    minute: min,
+    playerIdx: liveState.selectedPlayer,
+    playerName: pl.nom,
+    poste: pl.poste,
+    type: actionType.key,
+    label: actionType.label,
+    icon: actionType.icon,
+    color: actionType.color,
+    category: actionType.category,
+  };
+  liveState.actions.push(action);
+  // Update counter
+  const cnt=document.getElementById('cnt-'+actionType.key);
+  if(cnt) cnt.textContent=liveState.actions.filter(a=>a.type===actionType.key).length;
+  renderActionLog();
+  renderLiveStats();
+  toast(`✓ ${actionType.icon} ${actionType.label} — ${pl.nom} (${min}')`);
+}
+
+function renderActionLog(){
+  const log=document.getElementById('action-log');
+  if(!liveState.actions.length){
+    log.innerHTML='<div style="padding:1rem;text-align:center;color:var(--gray);font-size:12px">Aucune action enregistrée</div>';
+    return;
+  }
+  log.innerHTML=[...liveState.actions].reverse().map(a=>`
+    <div class="action-log-row">
+      <span class="alr-time">${String(a.minute).padStart(2,"0")}'</span>
+      <span class="alr-player">${a.playerName.split(' ').slice(-1)[0]}</span>
+      <span class="alr-action" style="color:${a.color}">${a.icon} ${a.label}</span>
+      <span class="alr-del" onclick="deleteAction(${a.id})">✕</span>
+    </div>`).join('');
+}
+
+function deleteAction(id){
+  liveState.actions=liveState.actions.filter(a=>a.id!==id);
+  renderActionLog();
+  renderLiveStats();
+  // reset counters
+  ACTION_TYPES.forEach(a=>{
+    const cnt=document.getElementById('cnt-'+a.key);
+    if(cnt) cnt.textContent=liveState.actions.filter(ac=>ac.type===a.key).length;
+  });
+}
+
+// ── LIVE STATS ──
+function renderLiveStats(){
+  const acts=liveState.actions;
+  if(!acts.length) return;
+
+  // Collective
+  const dangerActs=acts.filter(a=>a.category==='danger').length;
+  const pressingActs=acts.filter(a=>a.category==='pressing').length;
+  const possLost=acts.filter(a=>a.category==='poss_neg').length;
+  const possKept=acts.filter(a=>a.category==='poss_pos').length;
+  const defActs=acts.filter(a=>a.category==='defense').length;
+  const transActs=acts.filter(a=>a.category==='transition').length;
+  const mvtSans=acts.filter(a=>a.type==='mvt_sans_balle').length;
+  const possRatio=possLost+possKept>0?Math.round(possKept/(possLost+possKept)*100):0;
+
+  document.getElementById('collective-stats').innerHTML=[
+    {v:dangerActs,  l:'Actions dangereuses',  extra:'non Sofascore'},
+    {v:pressingActs,l:'Actions pressing',      extra:'collectif'},
+    {v:defActs,     l:'Actions défensives',    extra:'réelles'},
+    {v:possRatio+'%',l:'% Possession gardée',  extra:'sous pression'},
+    {v:possLost,    l:'Possessions perdues',   extra:'à corriger'},
+    {v:transActs,   l:'Transitions +',         extra:'rapides'},
+    {v:mvtSans,     l:'Mvt. sans ballon',      extra:'invisible Sofascore'},
+  ].map(k=>`<div class="stat-live-card">
+    <div class="slc-val">${k.v}</div>
+    <div class="slc-label">${k.l}</div>
+    <div style="font-size:9px;color:var(--gray);margin-top:1px">${k.extra}</div>
+  </div>`).join('');
+
+  // Per player
+  const byPlayer={};
+  liveState.lineup.forEach((pl,i)=>{ byPlayer[i]={nom:pl.nom,poste:pl.poste,actions:{}}; });
+  acts.forEach(a=>{
+    if(!byPlayer[a.playerIdx]) return;
+    byPlayer[a.playerIdx].actions[a.type]=(byPlayer[a.playerIdx].actions[a.type]||0)+1;
+  });
+
+  const rows=Object.values(byPlayer).filter(pl=>Object.keys(pl.actions).length>0);
+  if(!rows.length){ document.getElementById('individual-stats').innerHTML='<p style="color:var(--gray);font-size:12px">Aucune action individuelle enregistrée.</p>'; return; }
+
+  document.getElementById('individual-stats').innerHTML=rows.map(pl=>{
+    const danger=(pl.actions['sprint_danger']||0)+(pl.actions['accel_adv']||0)+(pl.actions['dribble_good']||0);
+    const press=(pl.actions['pressing']||0);
+    const def=(pl.actions['recup_sprint']||0)+(pl.actions['interc_real']||0)+(pl.actions['couv_espace']||0)+(pl.actions['duel_remporte']||0);
+    const possNeg=pl.actions['poss_cassee']||0;
+    const mvt=pl.actions['mvt_sans_balle']||0;
+    const totalActs=Object.values(pl.actions).reduce((a,b)=>a+b,0);
+    const dangerLevel=danger>=3?'🔴 Très dangereux':danger>=2?'🟠 Dangereux':danger>=1?'🟡 1 action':'';
+    return `<div class="player-live-row">
+      <span class="plr-name">${pl.nom}<br><span style="font-size:9px;color:var(--gray)">${pl.poste}</span></span>
+      <div class="plr-bars">
+        ${danger?`<div class="plr-stat"><span class="ps-v" style="color:#E63946">⚡${danger}</span><span class="ps-l">Danger</span></div>`:''}
+        ${press?`<div class="plr-stat"><span class="ps-v" style="color:#F4A261">🔥${press}</span><span class="ps-l">Pressing</span></div>`:''}
+        ${def?`<div class="plr-stat"><span class="ps-v" style="color:var(--teal2)">🛡${def}</span><span class="ps-l">Défense</span></div>`:''}
+        ${possNeg?`<div class="plr-stat"><span class="ps-v" style="color:#F08080">❌${possNeg}</span><span class="ps-l">Poss.−</span></div>`:''}
+        ${mvt?`<div class="plr-stat"><span class="ps-v" style="color:#888">👻${mvt}</span><span class="ps-l">Mvt.SB</span></div>`:''}
+      </div>
+      ${dangerLevel?`<span class="plr-danger" style="background:rgba(230,57,70,.15);color:#F08080">${dangerLevel}</span>`:''}
+    </div>`;
+  }).join('');
+}
+
+// ── EXPORT & MERGE ──
+function exportLiveStats(){
+  if(!liveState.actions.length){ toast('⚠ Aucune action à exporter'); return; }
+  const rows=[['Minute','Joueur','Poste','Action','Catégorie','Description']];
+  liveState.actions.forEach(a=>{
+    const act=ACTION_TYPES.find(t=>t.key===a.type);
+    rows.push([a.minute,a.playerName,a.poste,a.label,a.category,act?act.desc:'']);
+  });
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Observation Live');
+  XLSX.writeFile(wb,'observation_live_OD.xlsx');
+  toast('✓ Export Excel OK');
+}
+
+function mergeLiveWithICPJ(){
+  if(!calcData.length){ toast('⚠ Calculez d\'abord l\'ICPJ (étape 3)'); return; }
+  if(!liveState.actions.length){ toast('⚠ Aucune action Live à fusionner'); return; }
+
+  // Build per-player live scores
+  const liveScores={};
+  liveState.lineup.forEach((pl,i)=>{
+    const plActions=liveState.actions.filter(a=>a.playerIdx===i);
+    const danger=plActions.filter(a=>a.category==='danger').length;
+    const press=plActions.filter(a=>a.category==='pressing').length;
+    const def=plActions.filter(a=>a.category==='defense').length;
+    const possNeg=plActions.filter(a=>a.category==='poss_neg').length;
+    const mvt=plActions.filter(a=>a.type==='mvt_sans_balle').length;
+    liveScores[pl.nom]={danger,press,def,possNeg,mvt};
+  });
+
+  const f2=n=>(+n).toFixed(2);
+  const div=document.getElementById('merge-result');
+  div.style.display='block';
+  div.innerHTML=`<div class="sec-title" style="margin-top:1rem">Fusion ICPJ + Observation Live</div>
+  <div class="card card-t">
+    <p style="font-size:12px;color:var(--gray);margin-bottom:.75rem">
+      Les données Live enrichissent l'analyse ICPJ — indicateurs non capturés par Sofascore.
+    </p>
+    ${calcData.map(p=>{
+      const live=liveScores[p.nom]||{danger:0,press:0,def:0,possNeg:0,mvt:0};
+      const hasLive=Object.values(live).some(v=>v>0);
+      const liveBonus=((live.danger*2+live.press+live.def-live.possNeg*0.5+live.mvt*0.5)/10).toFixed(2);
+      return `<div class="player-live-row">
+        <span class="plr-name">${p.nom}<br><span style="font-size:9px;color:var(--gray)">${p.poste}</span></span>
+        <div class="plr-bars">
+          <div class="plr-stat"><span class="ps-v" style="color:var(--amber)">${f2(p.pct)}%</span><span class="ps-l">ICPJ%</span></div>
+          ${hasLive?`
+          <div class="plr-stat"><span class="ps-v" style="color:#E63946">⚡${live.danger}</span><span class="ps-l">Danger</span></div>
+          <div class="plr-stat"><span class="ps-v" style="color:#F4A261">🔥${live.press}</span><span class="ps-l">Press</span></div>
+          <div class="plr-stat"><span class="ps-v" style="color:var(--teal2)">🛡${live.def}</span><span class="ps-l">Déf.</span></div>
+          <div class="plr-stat"><span class="ps-v" style="color:#6D28D9">👻${live.mvt}</span><span class="ps-l">Mvt.SB</span></div>
+          <span class="plr-danger" style="background:rgba(14,124,123,.15);color:var(--teal2)">Live +${liveBonus}</span>
+          `:`<span style="font-size:11px;color:var(--gray);font-style:italic">Pas observé ce match</span>`}
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+  toast('✓ Fusion ICPJ + Live OK');
+}
+
+// ── RESET ──
+function resetLive(){
+  if(!confirm('Effacer toutes les actions enregistrées ?')) return;
+  liveState.actions=[];
+  liveState.selectedPlayer=null;
+  liveState.timerSeconds=0;
+  liveState.timerRunning=false;
+  clearInterval(liveState.timerInterval);
+  updateTimerDisplay();
+  renderActionLog();
+  ACTION_TYPES.forEach(a=>{
+    const cnt=document.getElementById('cnt-'+a.key);
+    if(cnt) cnt.textContent='0';
+  });
+  document.getElementById('collective-stats').innerHTML='';
+  document.getElementById('individual-stats').innerHTML='';
+  toast('✓ Reset effectué');
+}
+
+// ── PHASE SWITCH ──
+function switchPhase(btn,phaseId){
+  document.querySelectorAll('.ptab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.phase').forEach(p=>p.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  const ph=document.getElementById(phaseId);
+  if(ph) ph.classList.add('active');
+  if(phaseId==='phase-terrain' && !document.getElementById('pitch-players').children.length) buildPitch();
+  if(phaseId==='phase-stats') renderLiveStats();
+}
+
+// Patch showV for live view
+const _sv7=showV;
+function showV(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  if(event&&event.target) event.target.classList.add('active');
+  if(id==='calcul') runCalc();
+  if(id==='resultats') renderResults();
+  if(id==='preuve') renderProofSelect();
+  if(id==='analyse') renderAnalyseSelect();
+  if(id==='live'){ lineupMode='import'; renderFormation(); }
+}
+// ══════════════════════════════════════════════════════
+// END LIVE
+// ══════════════════════════════════════════════════════
+
+
+// ══════════════════════════════════════════════════════
+// STATS TABS + HEATMAP + NOTATION + ANALYSE MATCH
+// ══════════════════════════════════════════════════════
+
+// ── SUB-TAB SWITCH ───────────────────────────────────
+function switchStatTab(btn, tabId){
+  document.querySelectorAll('#phase-stats .ptab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.stab').forEach(s=>s.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(tabId).classList.add('active');
+  if(tabId==='stab-notation') renderNotationGrid();
+  // heatmap removed
+  if(tabId==='stab-collectif') drawTimeline();
+}
+
+// ── HEATMAP ──────────────────────────────────────────
+let heatmapPoints = [];   // [{x,y,playerIdx,category,minute}]
+let heatmapChartZones = null;
+
+const PITCH_ZONES = [
+  {id:'defense_right', label:'Défense Droite',  x1:50,y1:66,x2:100,y2:100},
+  {id:'defense_center',label:'Défense Centre',  x1:25,y1:66,x2:75,y2:100},
+  {id:'defense_left',  label:'Défense Gauche',  x1:0, y1:66,x2:50, y2:100},
+  {id:'milieu_right',  label:'Milieu Droit',    x1:50,y1:33,x2:100,y2:66},
+  {id:'milieu_center', label:'Milieu Centre',   x1:25,y1:33,x2:75, y2:66},
+  {id:'milieu_left',   label:'Milieu Gauche',   x1:0, y1:33,x2:50, y2:66},
+  {id:'attaque_right', label:'Attaque Droite',  x1:50,y1:0, x2:100,y2:33},
+  {id:'attaque_center',label:'Surface de répar.',x1:25,y1:0,x2:75, y2:33},
+  {id:'attaque_left',  label:'Attaque Gauche',  x1:0, y1:0, x2:50, y2:33},
+];
+
+const CAT_COLORS = {
+  danger:'#E63946', pressing:'#F4A261', defense:'#0E7C7B',
+  poss_neg:'#8B0000', poss_pos:'#4A90E2', transition:'#6D28D9',
+  tactical:'#555555', all:'#F4A261'
+};
+
+function initHeatmap(){
+  // populate select
+  const sel = document.getElementById('heatmap-select');
+  sel.innerHTML = '<option value="all">Tous les joueurs (collectif)</option>' +
+    liveState.lineup.map((pl,i)=>`<option value="${i}">${pl.nom} (${pl.poste})</option>`).join('');
+
+  // Seed heatmap points from tagged actions (use pitch positions)
+  heatmapPoints = [];
+  liveState.actions.forEach(a=>{
+    const pl = liveState.lineup[a.playerIdx];
+    if(!pl) return;
+    // jitter around player's base position
+    const bx = pl.position.x;
+    const by = pl.position.y;
+    const jx = bx + (Math.random()-0.5)*20;
+    const jy = by + (Math.random()-0.5)*15;
+    heatmapPoints.push({
+      x: Math.max(5,Math.min(95,jx)),
+      y: Math.max(5,Math.min(95,jy)),
+      playerIdx: a.playerIdx,
+      category: a.category,
+      minute: a.minute,
+      label: a.label,
+    });
+  });
+  renderHeatmap();
+  renderHeatmapLegend();
+}
+
+function addHeatmapPoint(evt){
+  const canvas = document.getElementById('heatmap-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const x = ((evt.clientX - rect.left) / rect.width) * 100;
+  const y = ((evt.clientY - rect.top)  / rect.height) * 100;
+  const selPl = document.getElementById('heatmap-select').value;
+  const selCat= document.getElementById('heatmap-cat').value;
+  heatmapPoints.push({
+    x, y,
+    playerIdx: selPl==='all'?-1:+selPl,
+    category: selCat==='all'?'tactical':selCat,
+    minute: +document.getElementById('action-minute').value||1,
+    label: 'Manuel',
+  });
+  renderHeatmap();
+  renderZoneChart();
+}
+
+function renderHeatmap(){
+  const canvas = document.getElementById('heatmap-canvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Draw pitch
+  ctx.fillStyle = '#1a6b1a';
+  ctx.fillRect(0,0,W,H);
+
+  // Pitch stripes
+  for(let i=0;i<10;i++){
+    ctx.fillStyle = i%2===0?'rgba(255,255,255,.03)':'rgba(0,0,0,.03)';
+    ctx.fillRect(0,i*H/10,W,H/10);
+  }
+
+  // Lines
+  ctx.strokeStyle = 'rgba(255,255,255,.4)';
+  ctx.lineWidth = 2;
+  // Border
+  ctx.strokeRect(W*.05,H*.05,W*.9,H*.9);
+  // Halfway
+  ctx.beginPath(); ctx.moveTo(W*.05,H*.5); ctx.lineTo(W*.95,H*.5); ctx.stroke();
+  // Center circle
+  ctx.beginPath(); ctx.arc(W/2,H/2,W*.12,0,Math.PI*2); ctx.stroke();
+  // Penalty areas
+  ctx.strokeRect(W*.22,H*.05,W*.56,H*.18);
+  ctx.strokeRect(W*.22,H*.77,W*.56,H*.18);
+  ctx.strokeRect(W*.35,H*.05,W*.3,H*.08);
+  ctx.strokeRect(W*.35,H*.87,W*.3,H*.08);
+  // Goals
+  ctx.fillStyle='rgba(255,255,255,.3)';
+  ctx.fillRect(W*.4,H*.02,W*.2,H*.04);
+  ctx.fillRect(W*.4,H*.94,W*.2,H*.04);
+
+  // Filter points
+  const selPl = document.getElementById('heatmap-select')?.value||'all';
+  const selCat= document.getElementById('heatmap-cat')?.value||'all';
+  let pts = heatmapPoints.filter(p=>{
+    const plOk = selPl==='all' || p.playerIdx===+selPl;
+    const catOk = selCat==='all' || p.category===selCat;
+    return plOk && catOk;
+  });
+
+  if(!pts.length){
+    ctx.fillStyle='rgba(255,255,255,.5)';
+    ctx.font='14px Calibri';
+    ctx.textAlign='center';
+    ctx.fillText('Aucune action — taguez des actions sur le terrain',W/2,H/2);
+    return;
+  }
+
+  // Draw heat blobs
+  pts.forEach(pt=>{
+    const px = (pt.x/100)*W;
+    const py = (pt.y/100)*H;
+    const col = CAT_COLORS[pt.category]||'#F4A261';
+
+    // Glow
+    const grad = ctx.createRadialGradient(px,py,0,px,py,40);
+    grad.addColorStop(0, col+'99');
+    grad.addColorStop(0.5, col+'44');
+    grad.addColorStop(1, col+'00');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(px,py,40,0,Math.PI*2);
+    ctx.fill();
+
+    // Dot
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(px,py,7,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.8)'; ctx.lineWidth=2;
+    ctx.stroke();
+  });
+
+  // Zone density overlay (optional)
+  renderZoneChart();
+}
+
+function renderHeatmapLegend(){
+  document.getElementById('heatmap-legend').innerHTML=[
+    {c:'#E63946',l:'Actions dangereuses (sprints, accélérations)'},
+    {c:'#F4A261',l:'Pressing et récupérations hautes'},
+    {c:'#0E7C7B',l:'Actions défensives (interceptions, duels)'},
+    {c:'#8B0000',l:'Possessions perdues'},
+    {c:'#4A90E2',l:'Possessions conservées'},
+    {c:'#6D28D9',l:'Transitions positives'},
+    {c:'#555555',l:'Mouvements sans ballon'},
+  ].map(e=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:11px;color:var(--gray)">
+    <div style="width:12px;height:12px;border-radius:50%;background:${e.c};flex-shrink:0"></div>${e.l}
+  </div>`).join('');
+}
+
+function renderZoneChart(){
+  const canvas=document.getElementById('chart-zones');
+  if(!canvas) return;
+  const selPl=document.getElementById('heatmap-select')?.value||'all';
+  const pts=heatmapPoints.filter(p=>selPl==='all'||p.playerIdx===+selPl);
+
+  const zones=['Défense G','Défense C','Défense D','Milieu G','Milieu C','Milieu D','Attaque G','Attaque C','Attaque D'];
+  const counts=[0,0,0,0,0,0,0,0,0];
+  pts.forEach(p=>{
+    const col=p.x<33?0:p.x<66?1:2;
+    const row=p.y<33?0:p.y<66?1:2; // 0=attack 1=mid 2=def (y inverted)
+    const row2=2-row; // 0=def 1=mid 2=att
+    counts[row2*3+col]++;
+  });
+
+  if(window._zoneChart) window._zoneChart.destroy();
+  window._zoneChart = new Chart(canvas,{
+    type:'bar',
+    data:{labels:zones,datasets:[{
+      label:'Actions par zone',
+      data:counts,
+      backgroundColor:['#0E7C7B88','#0E7C7BAA','#0E7C7B88','#F4A26188','#F4A261AA','#F4A26188','#E6394688','#E63946AA','#E6394688'],
+      borderRadius:4,
+    }]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#8FA3B1',font:{size:9}},grid:{color:'rgba(255,255,255,.04)'}},
+        y:{ticks:{color:'#8FA3B1'},grid:{color:'rgba(255,255,255,.05)'},beginAtZero:true},
+      }
+    }
+  });
+}
+
+// ── NOTATION LIVE ─────────────────────────────────────
+let ratingChart = null;
+let ratingHistory = {}; // {playerIdx: [{minute, rating}]}
+
+function calcLiveRating(playerIdx){
+  const acts = liveState.actions.filter(a=>a.playerIdx===playerIdx);
+  if(!acts.length) return {rating:5.0, trend:'neutral', detail:'Pas encore d\'action taguée'};
+
+  let score = 5.0;
+  const bonuses = {
+    sprint_danger: +1.2, accel_adv: +0.9, dribble_good: +0.8,
+    pressing: +0.7, recup_sprint: +0.6, interc_real: +0.8,
+    couv_espace: +0.5, duel_remporte: +0.6,
+    transition_ok: +0.5, poss_gagnee: +0.3, mvt_sans_balle: +0.4,
+    poss_cassee: -0.8,
+  };
+
+  let totalBonus = 0;
+  acts.forEach(a=>{ totalBonus += bonuses[a.type]||0; });
+
+  // Normalize
+  const maxPossible = acts.length * 1.2;
+  const normalized = maxPossible > 0 ? (totalBonus / maxPossible) * 4 : 0;
+  score = Math.max(1, Math.min(10, 5 + normalized));
+
+  // Trend vs last rating
+  const hist = ratingHistory[playerIdx];
+  let trend = 'neutral';
+  if(hist && hist.length >= 2){
+    const prev = hist[hist.length-2].rating;
+    trend = score > prev+0.1 ? 'up' : score < prev-0.1 ? 'down' : 'neutral';
+  }
+
+  const positive = acts.filter(a=>bonuses[a.type]>0);
+  const negative = acts.filter(a=>bonuses[a.type]<0);
+  const detail = `${positive.length} action(s) positive(s), ${negative.length} perte(s) de balle`;
+
+  return {rating:+score.toFixed(1), trend, detail};
+}
+
+function renderNotationGrid(){
+  const grid = document.getElementById('notation-grid');
+  if(!liveState.lineup.length){grid.innerHTML='<p style="color:var(--gray);font-size:12px">Composition non définie.</p>';return;}
+
+  const minute = +document.getElementById('action-minute').value||0;
+
+  // Update history
+  liveState.lineup.forEach((_,i)=>{
+    const r = calcLiveRating(i);
+    if(!ratingHistory[i]) ratingHistory[i]=[];
+    ratingHistory[i].push({minute, rating:r.rating});
+    if(ratingHistory[i].length>30) ratingHistory[i].shift();
+  });
+
+  const rows = liveState.lineup.map((pl,i)=>{
+    const r = calcLiveRating(i);
+    const acts = liveState.actions.filter(a=>a.playerIdx===i);
+    const col = r.rating>=7?'#6DD4A0':r.rating>=5.5?'var(--teal2)':r.rating>=4?'var(--amber)':'#F08080';
+    const borderCol = r.rating>=7?'#2D9B6F':r.rating>=5.5?'#0E7C7B':r.rating>=4?'#C05621':'#E63946';
+    const trendIcon = r.trend==='up'?'▲':r.trend==='down'?'▼':'—';
+    const trendCol  = r.trend==='up'?'#6DD4A0':r.trend==='down'?'#F08080':'var(--gray)';
+    return `<div class="notation-row">
+      <div class="rating-badge" style="color:${col};border-color:${borderCol};background:${borderCol}22">${r.rating}</div>
+      <div style="flex:1;min-width:100px">
+        <div style="font-size:13px;font-weight:700;color:var(--white)">${pl.nom}</div>
+        <div style="font-size:10px;color:var(--gray)">${pl.poste} · ${acts.length} action(s) · ${r.detail}</div>
+      </div>
+      <span class="rating-trend" style="background:${trendCol}22;color:${trendCol}">${trendIcon}</span>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px">
+        ${acts.slice(-3).reverse().map(a=>`<span style="font-size:10px;color:${a.color}">${a.icon} ${a.label} (${a.minute}')</span>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.innerHTML = rows || '<p style="color:var(--gray);font-size:12px">Aucune action enregistrée.</p>';
+
+  // Draw ratings chart
+  drawRatingsChart();
+}
+
+function drawRatingsChart(){
+  const canvas = document.getElementById('chart-ratings');
+  if(!canvas) return;
+  if(ratingChart) ratingChart.destroy();
+
+  const datasets = liveState.lineup.slice(0,8).map((pl,i)=>{
+    const hist = ratingHistory[i]||[];
+    const col = ['#0E7C7B','#F4A261','#E63946','#6DD4A0','#8B5CF6','#F59E0B','#EC4899','#14B8A6'][i]||'#888';
+    return {
+      label: pl.nom.split(' ').slice(-1)[0],
+      data: hist.map(h=>({x:h.minute,y:h.rating})),
+      borderColor: col, backgroundColor: col+'22',
+      pointRadius:3, tension:0.3, fill:false,
+    };
+  }).filter(ds=>ds.data.length>0);
+
+  if(!datasets.length) return;
+
+  ratingChart = new Chart(canvas,{
+    type:'line',
+    data:{datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#8FA3B1',font:{size:10}}}},
+      scales:{
+        x:{type:'linear',title:{display:true,text:'Minute',color:'#8FA3B1'},
+           ticks:{color:'#8FA3B1'},grid:{color:'rgba(255,255,255,.05)'}},
+        y:{min:1,max:10,title:{display:true,text:'Note Live',color:'#8FA3B1'},
+           ticks:{color:'#8FA3B1'},grid:{color:'rgba(255,255,255,.05)'}},
+      }
+    }
+  });
+}
+
+// ── TIMELINE CHART ────────────────────────────────────
+let timelineChart = null;
+function drawTimeline(){
+  const canvas = document.getElementById('chart-timeline');
+  if(!canvas || !liveState.actions.length) return;
+  if(timelineChart) timelineChart.destroy();
+
+  const bins = {};
+  liveState.actions.forEach(a=>{
+    const b = Math.floor(a.minute/5)*5;
+    if(!bins[b]) bins[b]={danger:0,defense:0,pressing:0,poss_neg:0};
+    if(a.category==='danger') bins[b].danger++;
+    else if(a.category==='defense') bins[b].defense++;
+    else if(a.category==='pressing') bins[b].pressing++;
+    else if(a.category==='poss_neg') bins[b].poss_neg++;
+  });
+
+  const labels = Object.keys(bins).sort((a,b)=>+a-+b).map(b=>`${b}'`);
+  const mk = (key,col) => ({
+    label:key==='danger'?'Danger':key==='defense'?'Défense':key==='pressing'?'Pressing':'Poss. perdues',
+    data:Object.keys(bins).sort((a,b)=>+a-+b).map(b=>bins[b][key]||0),
+    backgroundColor:col, borderRadius:3,
+  });
+
+  timelineChart = new Chart(canvas,{
+    type:'bar',
+    data:{labels, datasets:[mk('danger','#E6394688'),mk('pressing','#F4A26188'),mk('defense','#0E7C7B88'),mk('poss_neg','#8B000088')]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#8FA3B1',font:{size:10}},position:'top'}},
+      scales:{
+        x:{stacked:true,ticks:{color:'#8FA3B1',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}},
+        y:{stacked:true,ticks:{color:'#8FA3B1'},grid:{color:'rgba(255,255,255,.05)'},beginAtZero:true},
+      }
+    }
+  });
+}
+
+// ── ANALYSE GLOBALE DU MATCH ──────────────────────────
+function generateMatchAnalysis(){
+  const acts = liveState.actions;
+  const adv = document.getElementById('adv-name')?.value||'Adversaire';
+  const lineup = liveState.lineup;
+
+  if(!acts.length){
+    document.getElementById('match-analysis-content').innerHTML=
+      '<div class="card"><p style="color:var(--gray)">Aucune action taguée. Enregistrez des actions terrain d\'abord.</p></div>';
+    return;
+  }
+
+  const f2 = n=>(+n).toFixed(1);
+  const totalActs  = acts.length;
+  const dangerActs = acts.filter(a=>a.category==='danger').length;
+  const pressActs  = acts.filter(a=>a.category==='pressing').length;
+  const defActs    = acts.filter(a=>a.category==='defense').length;
+  const possLost   = acts.filter(a=>a.category==='poss_neg').length;
+  const possKept   = acts.filter(a=>a.category==='poss_pos').length;
+  const mvtSans    = acts.filter(a=>a.type==='mvt_sans_balle').length;
+  const transOk    = acts.filter(a=>a.category==='transition').length;
+  const possRatio  = possLost+possKept>0 ? Math.round(possKept/(possLost+possKept)*100) : 50;
+
+  // Best & worst players
+  const plScores = lineup.map((_,i)=>({i, r:calcLiveRating(i)})).sort((a,b)=>b.r.rating-a.r.rating);
+  const best  = plScores[0];
+  const worst = plScores[plScores.length-1];
+  const bestPl  = lineup[best?.i];
+  const worstPl = lineup[worst?.i];
+
+  // Most dangerous player
+  const dangerByPl = {};
+  acts.filter(a=>a.category==='danger').forEach(a=>{
+    dangerByPl[a.playerIdx]=(dangerByPl[a.playerIdx]||0)+1;
+  });
+  const topDangerIdx = Object.entries(dangerByPl).sort((a,b)=>b[1]-a[1])[0];
+  const topDangerPl  = topDangerIdx ? lineup[+topDangerIdx[0]] : null;
+
+  // Pressing intensity
+  const pressingIntensity = pressActs >= 5 ? 'Élevée' : pressActs >= 3 ? 'Modérée' : 'Faible';
+  const pressingColor = pressActs >= 5 ? '#6DD4A0' : pressActs >= 3 ? 'var(--amber)' : '#F08080';
+
+  // Phase analysis
+  const firstHalf  = acts.filter(a=>a.minute<=45);
+  const secondHalf = acts.filter(a=>a.minute>45);
+  const fhDanger   = firstHalf.filter(a=>a.category==='danger').length;
+  const shDanger   = secondHalf.filter(a=>a.category==='danger').length;
+  const phaseMsg   = fhDanger > shDanger+2 ? 'L\'équipe a été plus dangereuse en première mi-temps — baisse d\'intensité en 2ème période.' :
+                     shDanger > fhDanger+2 ? 'Montée en puissance en 2ème mi-temps — bonne réaction de l\'équipe.' :
+                     'Intensité relativement constante sur les deux mi-temps.';
+
+  // OVERALL SCORE
+  const overallRating = plScores.length>0
+    ? f2(plScores.reduce((s,p)=>s+p.r.rating,0)/plScores.length)
+    : '—';
+
+  // Findings
+  const findings = [];
+  if(dangerActs >= 5) findings.push({t:'good', title:`${dangerActs} actions dangereuses créées`, txt:`L'équipe a généré un niveau de danger élevé contre ${adv}. Les zones offensives ont été activées régulièrement.`});
+  else if(dangerActs <= 2) findings.push({t:'danger', title:`Seulement ${dangerActs} action(s) dangereuse(s)`, txt:`Faible production offensive. Difficulté à créer du danger contre ${adv}. Revoir le système offensif.`});
+
+  if(possLost >= 4) findings.push({t:'danger', title:`${possLost} possessions perdues`, txt:`Nombre élevé de pertes de balle. Risque de contre-attaques adverses. Travail de conservation à prévoir.`});
+  else if(possLost <= 1) findings.push({t:'good', title:'Faible taux de pertes de balle', txt:`Seulement ${possLost} perte(s) de balle. Bonne maîtrise technique et décisionnelle de l\'équipe.`});
+
+  if(pressActs >= 4) findings.push({t:'good', title:`Pressing collectif actif (${pressActs} actions)`, txt:'L\'équipe a exercé une pression régulière sur ${adv}. Cela correspond à un plan de jeu organisé.'});
+  else findings.push({t:'warn', title:`Pressing insuffisant (${pressActs} actions)`, txt:`Le bloc défensif n'a pas suffisamment pressé ${adv}. Risque d'installation de l'adversaire dans le jeu.`});
+
+  if(mvtSans >= 3) findings.push({t:'good', title:`${mvtSans} mouvements sans ballon détectés`, txt:'Bonne mobilité collective. Les joueurs créent des espaces et des options de passes. Invisible pour Sofascore.'});
+
+  if(topDangerPl) findings.push({t:'good', title:`Joueur le plus dangereux : ${topDangerPl.nom}`, txt:`${topDangerIdx[1]} action(s) offensives dangereuses — profil offensif décisif dans ce match.`});
+  if(bestPl) findings.push({t:'good', title:`Meilleur Live Rating : ${bestPl.nom} (${best.r.rating}/10)`, txt:`${bestPl.poste} — Performance globale la plus complète selon les indicateurs terrain non capturés par Sofascore.`});
+  if(worstPl && worst.r.rating < 5) findings.push({t:'warn', title:`À surveiller : ${worstPl.nom} (${worst.r.rating}/10)`, txt:`Performance Live en dessous de la moyenne. Vérifier avec les données Sofascore et l'analyse vidéo LongoMatch.`});
+
+  const findingsHtml = findings.map(f=>`
+    <div class="analysis-finding ${f.t}">
+      <h4>${f.t==='good'?'✅':f.t==='warn'?'⚠':'🔴'} ${f.title}</h4>
+      <p>${f.txt}</p>
+    </div>`).join('');
+
+  // Render
+  document.getElementById('match-analysis-content').innerHTML=`
+
+    <div class="match-score-big">
+      <div class="msb-val">${overallRating}</div>
+      <div class="msb-label">Note collective Live / 10 — Match OD vs ${adv}</div>
+      <div style="display:flex;justify-content:center;gap:1.5rem;margin-top:.75rem;flex-wrap:wrap">
+        <span style="font-size:12px;color:var(--gray)">⚡ ${dangerActs} dangers créés</span>
+        <span style="font-size:12px;color:var(--gray)">🛡 ${defActs} actions défensives</span>
+        <span style="font-size:12px;color:var(--gray)">🔥 ${pressActs} pressing</span>
+        <span style="font-size:12px;color:var(--gray)">💼 ${possRatio}% possession gardée</span>
+      </div>
+    </div>
+
+    <div class="g2" style="margin-bottom:1rem">
+      <div class="card card-t">
+        <div style="font-size:12px;font-weight:700;color:var(--teal2);margin-bottom:.5rem">📈 Intensité du pressing</div>
+        <div style="font-size:1.8rem;font-weight:900;color:${pressingColor}">${pressingIntensity}</div>
+        <div style="font-size:11px;color:var(--gray)">${pressActs} actions de pressing taguées</div>
+      </div>
+      <div class="card" style="background:rgba(107,40,91,.08);border-color:rgba(107,40,91,.2)">
+        <div style="font-size:12px;font-weight:700;color:#A78BFA;margin-bottom:.5rem">📊 Analyse par période</div>
+        <div style="font-size:12px;color:var(--gray);line-height:1.7">${phaseMsg}</div>
+        <div style="font-size:11px;color:var(--gray);margin-top:4px">1ère mi-temps : ${fhDanger} danger(s) · 2ème : ${shDanger} danger(s)</div>
+      </div>
+    </div>
+
+    <div class="sec-title">Constats du match</div>
+    ${findingsHtml}
+
+    <div class="sec-title" style="margin-top:1rem">Interprétation globale</div>
+    <div class="card" style="background:rgba(14,124,123,.06);border-color:rgba(14,124,123,.2)">
+      <div style="font-size:13px;color:#C8D8E4;line-height:1.9">
+        Ce match contre <strong style="color:var(--white)">${adv}</strong> révèle une équipe
+        ${dangerActs>=4?`<strong style="color:#6DD4A0">offensivement active</strong>`:
+          `<strong style="color:var(--amber)">en difficulté offensive</strong>`}
+        avec un pressing
+        ${pressActs>=4?`<strong style="color:#6DD4A0">bien organisé</strong>`:
+          `<strong style="color:var(--amber)">à renforcer</strong>`}.
+        Les ${mvtSans} mouvements sans ballon détectés montrent une
+        ${mvtSans>=3?'<strong style="color:#6DD4A0">mobilité collective positive</strong>':
+          '<strong style="color:var(--amber)">mobilité à améliorer</strong>'} —
+        donnée <em>totalement invisible pour Sofascore</em>, qui est le cœur de la contribution de cet outil.<br><br>
+        La note collective Live de <strong style="color:var(--amber)">${overallRating}/10</strong>
+        constitue un indicateur complémentaire aux statistiques Sofascore.
+        ${+overallRating >= 6 ? 'La performance terrain dépasse ce que Sofascore peut capturer.' :
+          'Des axes de progression clairs sont identifiés pour les prochaines séances.'}
+        <br><br>
+        <strong style="color:var(--white)">Recommandation :</strong>
+        Croiser ces données Live avec le rapport Sofascore post-match et les données ICPJ saison
+        pour une évaluation complète selon la méthode de triangulation du mémoire (GASSAB, 2026).
+      </div>
+    </div>
+  `;
+}
+
+// ── EXPORT REPORT ─────────────────────────────────────
+function exportMatchReport(){
+  if(!liveState.actions.length){ toast('⚠ Aucune donnée à exporter'); return; }
+  const adv=document.getElementById('adv-name')?.value||'Adversaire';
+  const rows=[
+    ['RAPPORT MATCH — Olympique Dcheira vs '+adv,'','','',''],
+    ['Date',new Date().toLocaleDateString('fr-FR'),'','',''],
+    ['','','','',''],
+    ['STATISTIQUES COLLECTIVES','','','',''],
+    ['Actions dangereuses',liveState.actions.filter(a=>a.category==='danger').length,'','',''],
+    ['Pressing',liveState.actions.filter(a=>a.category==='pressing').length,'','',''],
+    ['Actions défensives',liveState.actions.filter(a=>a.category==='defense').length,'','',''],
+    ['Possessions perdues',liveState.actions.filter(a=>a.category==='poss_neg').length,'','',''],
+    ['Mvt. sans ballon',liveState.actions.filter(a=>a.type==='mvt_sans_balle').length,'','',''],
+    ['','','','',''],
+    ['NOTES LIVE PAR JOUEUR','Note','Actions +','Actions -',''],
+    ...liveState.lineup.map((_,i)=>{
+      const r=calcLiveRating(i);
+      const pl=liveState.lineup[i];
+      const pa=liveState.actions.filter(a=>a.playerIdx===i);
+      const pos=pa.filter(a=>['danger','defense','pressing','poss_pos','transition','tactical'].includes(a.category)).length;
+      const neg=pa.filter(a=>a.category==='poss_neg').length;
+      return [pl.nom,r.rating,pos,neg,''];
+    }),
+    ['','','','',''],
+    ['JOURNAL DES ACTIONS','Minute','Joueur','Action','Catégorie'],
+    ...liveState.actions.map(a=>[
+      '',a.minute,a.playerName,a.label,a.category
+    ]),
+  ];
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:28},{wch:10},{wch:12},{wch:12},{wch:12}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Rapport Match');
+  XLSX.writeFile(wb,`rapport_match_OD_vs_${adv.replace(' ','_')}.xlsx`);
+  toast('✓ Rapport match exporté');
+}
+
+// Auto-update notation every minute when timer running
+setInterval(()=>{
+  if(liveState.timerRunning){
+    const notifGrid = document.getElementById('notation-grid');
+    if(notifGrid && notifGrid.closest('.stab.active')) renderNotationGrid();
+    const hmCanvas = document.getElementById('heatmap-canvas');
+    if(hmCanvas && hmCanvas.closest('.stab.active')) renderHeatmap();
+  }
+},60000);
+
+// ══════════════════════════════════════════════════════
+// END STATS TABS + HEATMAP + NOTATION + ANALYSE MATCH
+// ══════════════════════════════════════════════════════
+
+
+// ══════════════════════════════════════════════════════
+// CONSIGNES MATCH SUIVANT
+// ══════════════════════════════════════════════════════
+function generateConsignes(){
+  const nextAdv  = document.getElementById('next-adv').value  || 'Prochain adversaire';
+  const nextDate = document.getElementById('next-date').value || '';
+  const acts     = liveState.actions;
+  const lineup   = liveState.lineup;
+  const curAdv   = document.getElementById('adv-name')?.value || 'match précédent';
+
+  if(!acts.length && !calcData.length){
+    document.getElementById('consignes-content').innerHTML =
+      '<div class="card"><p style="color:var(--gray)">Enregistrez des actions Live ou calculez l\'ICPJ d\'abord.</p></div>';
+    return;
+  }
+
+  const f2 = n => (+n).toFixed(2);
+
+  // ── Analyse données Live ──
+  const dangerActs  = acts.filter(a=>a.category==='danger').length;
+  const pressActs   = acts.filter(a=>a.category==='pressing').length;
+  const defActs     = acts.filter(a=>a.category==='defense').length;
+  const possLost    = acts.filter(a=>a.category==='poss_neg').length;
+  const possKept    = acts.filter(a=>a.category==='poss_pos').length;
+  const transActs   = acts.filter(a=>a.category==='transition').length;
+  const mvtSans     = acts.filter(a=>a.type==='mvt_sans_balle').length;
+
+  // ── Joueurs par note ──
+  const plRatings = lineup.map((_,i)=>({i, pl:lineup[i], r:calcLiveRating(i)}))
+    .sort((a,b)=>b.r.rating-a.r.rating);
+  const topPl  = plRatings.slice(0,3);
+  const lowPl  = plRatings.filter(p=>p.r.rating<5).slice(0,3);
+
+  // ── ICPJ problems ──
+  const icpjProblems = calcData.filter(p=>p.itact<3||p.iphys<3||p.imen<3);
+
+  // ── Consignes collectif ──
+  const collectifConsignes = [];
+
+  if(pressActs < 3)
+    collectifConsignes.push({
+      prio:'urgent', ico:'🔴', title:'Renforcer le pressing collectif',
+      actors:['Entraîneur','Joueurs'],
+      detail:`Seulement ${pressActs} action(s) de pressing contre ${curAdv}. Contre ${nextAdv}, déclencher le pressing dès la 1ère passe du gardien adverse. Règle : récupérer le ballon dans les 6 secondes après perte.`,
+      cible:'Objectif : ≥ 6 actions pressing / match'
+    });
+  else
+    collectifConsignes.push({
+      prio:'ok', ico:'✅', title:'Maintenir le pressing collectif',
+      actors:['Entraîneur'],
+      detail:`Bon pressing contre ${curAdv} (${pressActs} actions). Continuer avec le même schéma contre ${nextAdv}. Rappel en séance d'entraînement le jeudi.`,
+      cible:'Objectif : maintenir ≥ 5 actions / match'
+    });
+
+  if(possLost >= 4)
+    collectifConsignes.push({
+      prio:'urgent', ico:'🔴', title:'Réduire les pertes de balle',
+      actors:['Entraîneur','Préparateur technique'],
+      detail:`${possLost} pertes de balle contre ${curAdv} — risques de contre-attaques adverses. Exercice prioritaire cette semaine : rondo 5v2 tous les jours avant la séance. Consigne : 2 touches maximum en zone défensive.`,
+      cible:'Objectif : ≤ 2 possessions perdues / match'
+    });
+
+  if(dangerActs < 3)
+    collectifConsignes.push({
+      prio:'urgent', ico:'⚠', title:'Créer plus de danger offensif',
+      actors:['Entraîneur','Attaquants'],
+      detail:`Seulement ${dangerActs} action(s) dangereuse(s) contre ${curAdv}. Contre ${nextAdv} : insister sur les courses en profondeur et les sprints dans le dos de la défense. Travail de finition vendredi.`,
+      cible:'Objectif : ≥ 5 actions dangereuses / match'
+    });
+
+  if(transActs >= 3)
+    collectifConsignes.push({
+      prio:'ok', ico:'✅', title:'Transitions offensives — point fort',
+      actors:['Tous'],
+      detail:`${transActs} bonne(s) transition(s) contre ${curAdv}. Ce registre est un avantage à exploiter contre ${nextAdv}. Automatiser les combinaisons en contre : porteur + 2 appels immédiats.`,
+      cible:'Maintenir et accélérer le tempo des transitions'
+    });
+
+  if(mvtSans >= 3)
+    collectifConsignes.push({
+      prio:'ok', ico:'✅', title:'Mouvements sans ballon — bonne mobilité',
+      actors:['Tous'],
+      detail:`${mvtSans} déplacement(s) sans ballon observé(s). Ce comportement est invisible pour Sofascore mais crucial. Continuer à valoriser cette qualité en séance d'entraînement.`,
+      cible:'Objectif : ≥ 4 déplacements sans ballon / match'
+    });
+
+  // ── Consignes individuelles ──
+  const indivConsignes = [];
+
+  // Top performers → titulariser
+  topPl.forEach(({pl, r}) => {
+    if(!pl || r.rating < 6) return;
+    const pa = acts.filter(a=>a.playerIdx===pl.playerIdx||lineup.indexOf(pl)===acts.find(a2=>a2.playerName===pl.nom)?.playerIdx);
+    indivConsignes.push({
+      prio:'ok', ico:'⭐', player:pl.nom, poste:pl.poste,
+      title:'Confirmer la titularisation',
+      detail:`Note Live ${r.rating}/10 contre ${curAdv}. Performance au-dessus de la moyenne. Maintenir dans le onze de départ contre ${nextAdv}.`,
+      cible:'Statut : Titulaire recommandé'
+    });
+  });
+
+  // Low performers → programme correction
+  lowPl.forEach(({pl, r}) => {
+    if(!pl) return;
+    indivConsignes.push({
+      prio:'urgent', ico:'🔴', player:pl.nom, poste:pl.poste,
+      title:'Programme de correction urgente',
+      detail:`Note Live ${r.rating}/10 contre ${curAdv}. Performance insuffisante. Programme de périodisation tactique recommandé cette semaine. Voir onglet ⑥ Analyse pour le plan détaillé.`,
+      cible:'Statut : Réserve / Rotation sauf progression démontrée'
+    });
+  });
+
+  // ICPJ structural problems
+  icpjProblems.slice(0,3).forEach(p => {
+    const dim = p.itact<3?'tactique':p.iphys<3?'physique':'comportementale';
+    const dimVal = p.itact<3?f2(p.itact):p.iphys<3?f2(p.iphys):f2(p.imen);
+    indivConsignes.push({
+      prio:'watch', ico:'⚠', player:p.nom, poste:p.poste,
+      title:`Déficit ${dim} structurel (ICPJ)`,
+      detail:`${dim.charAt(0).toUpperCase()+dim.slice(1)} = ${dimVal}/10 sur la saison. Inclure dans les exercices spécifiques de la semaine. Consultation onglet ⑥ pour le programme complet.`,
+      cible:`Dimension ${dim} : objectif ≥ 5.0/10 d'ici 4 semaines`
+    });
+  });
+
+  const prioColor = {urgent:'#E63946',watch:'#F4A261',ok:'#2D9B6F'};
+  const prioBg    = {urgent:'rgba(230,57,70,.1)',watch:'rgba(244,162,97,.1)',ok:'rgba(45,155,111,.1)'};
+  const prioLabel = {urgent:'URGENT',watch:'À SURVEILLER',ok:'CONFIRMÉ'};
+
+  const renderConsigne = (c, isIndiv=false) => `
+    <div class="consigne-card">
+      <div class="consigne-header" style="background:${prioBg[c.prio]}">
+        <span style="font-size:18px">${c.ico}</span>
+        <div style="flex:1">
+          ${isIndiv?`<div style="font-size:11px;color:var(--gray);font-weight:700">${c.player} · ${c.poste}</div>`:''}
+          <div style="font-size:13px;font-weight:700;color:var(--white)">${c.title}</div>
+        </div>
+        <span class="consigne-tag" style="background:${prioBg[c.prio]};color:${prioColor[c.prio]};border:1px solid ${prioColor[c.prio]}44">
+          ${prioLabel[c.prio]}
+        </span>
+      </div>
+      <div class="consigne-body">
+        <div style="font-size:12.5px;color:#C8D8E4;line-height:1.7;margin-bottom:.6rem">${c.detail}</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem">
+          <div style="font-size:11px;color:var(--teal2);font-weight:600">🎯 ${c.cible}</div>
+          ${!isIndiv?`<div style="display:flex;gap:4px">${(c.actors||[]).map(a=>`<span style="font-size:10px;background:rgba(255,255,255,.06);padding:2px 7px;border-radius:10px;color:var(--gray)">${a}</span>`).join('')}</div>`:''}
+        </div>
+      </div>
+    </div>`;
+
+  document.getElementById('consignes-content').innerHTML = `
+
+    <div style="background:linear-gradient(135deg,var(--mid),rgba(14,124,123,.15));border:1px solid var(--teal);border-radius:12px;padding:1rem 1.5rem;margin-bottom:1.25rem">
+      <div style="font-size:11px;color:var(--gray);margin-bottom:2px">RAPPORT DE PRÉPARATION</div>
+      <div style="font-size:17px;font-weight:800;color:var(--white)">OD vs ${nextAdv} ${nextDate?'· '+new Date(nextDate).toLocaleDateString('fr-FR'):''}</div>
+      <div style="font-size:12px;color:var(--gray);margin-top:4px">Basé sur l'observation Live OD vs ${curAdv} · ${acts.length} action(s) taguée(s) · ${lineup.filter(p=>p.nom&&!p.nom.startsWith('Joueur')).length} joueurs observés</div>
+    </div>
+
+    <div class="sec-title">Consignes collectives — Staff technique</div>
+    ${collectifConsignes.map(c=>renderConsigne(c,false)).join('')}
+
+    <div class="sec-title" style="margin-top:1.25rem">Consignes individuelles — Par joueur</div>
+    ${indivConsignes.length ? indivConsignes.map(c=>renderConsigne(c,true)).join('') :
+      '<div class="card"><p style="color:var(--gray);font-size:12px">Taguez des actions Live pour générer des consignes individuelles automatiques.</p></div>'}
+
+    <div class="card" style="margin-top:1rem;background:rgba(244,162,97,.06);border-color:rgba(244,162,97,.2)">
+      <div style="font-size:12px;font-weight:700;color:var(--amber);margin-bottom:.5rem">⏱ Planning séances avant ${nextAdv}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.5rem">
+        ${[
+          {d:'Lun.',c:'Récupération + vidéo match précédent',col:'var(--gray)'},
+          {d:'Mar.',c:'Correction des problèmes identifiés + pressing',col:'#0E7C7B'},
+          {d:'Mer.',c:'Force + récupération active',col:'#555'},
+          {d:'Jeu.',c:'Match simulé + automatismes offensifs',col:'#F4A261'},
+          {d:'Ven.',c:'Activation + briefing adversaire',col:'#0E7C7B'},
+          {d:'Sam.',c:'MATCH vs '+nextAdv,col:'#E63946'},
+          {d:'Dim.',c:'Repos / récupération',col:'var(--gray)'},
+        ].map(s=>`
+          <div style="background:rgba(255,255,255,.03);border-radius:7px;padding:.5rem .6rem;border-left:3px solid ${s.col}">
+            <div style="font-size:10px;font-weight:700;color:${s.col}">${s.d}</div>
+            <div style="font-size:11px;color:var(--gray);margin-top:2px;line-height:1.5">${s.c}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+  `;
+  toast(`✓ Consignes générées — ${collectifConsignes.length + indivConsignes.length} recommandations`);
+}
+
+// ══════════════════════════════════════════════════════
+// TABLEAU DE BORD PARTAGEABLE
+// ══════════════════════════════════════════════════════
+function generateDashboard(){
+  const curAdv  = document.getElementById('adv-name')?.value    || '—';
+  const nextAdv = document.getElementById('next-adv')?.value    || '—';
+  const today   = new Date().toLocaleDateString('fr-FR');
+  const f2      = n => (+n).toFixed(2);
+
+  const hasICPJ = calcData.length > 0;
+  const hasLive = liveState.actions.length > 0;
+
+  if(!hasICPJ && !hasLive){
+    document.getElementById('dashboard-content').innerHTML =
+      '<div class="card"><p style="color:var(--gray)">Calculez l\'ICPJ (étape ③) et/ou enregistrez des actions Live pour générer le tableau de bord.</p></div>';
+    return;
+  }
+
+  // ── Merge ICPJ + Live ──
+  const merged = hasICPJ ? calcData.map(p=>{
+    const liveR = liveState.lineup.findIndex(pl=>pl.nom===p.nom);
+    const lr    = liveR>=0 ? calcLiveRating(liveR) : null;
+    const liveActs = liveR>=0 ? liveState.actions.filter(a=>a.playerIdx===liveR) : [];
+    const danger   = liveActs.filter(a=>a.category==='danger').length;
+    const def      = liveActs.filter(a=>a.category==='defense').length;
+    const possNeg  = liveActs.filter(a=>a.category==='poss_neg').length;
+    return {...p, liveRating: lr?.rating||null, danger, def, possNeg, liveActs: liveActs.length};
+  }) : [];
+
+  // ── KPI cards ──
+  const avgICPJ   = hasICPJ ? (calcData.reduce((s,p)=>s+p.pct,0)/calcData.length).toFixed(1) : '—';
+  const bestPl    = hasICPJ ? calcData[0] : null;
+  const riskPl    = hasICPJ ? calcData.filter(p=>p.pct<30).length : 0;
+  const totDanger = liveState.actions.filter(a=>a.category==='danger').length;
+  const avgLive   = hasLive && liveState.lineup.length
+    ? (liveState.lineup.reduce((_,__,i)=>_+calcLiveRating(i).rating,0)/liveState.lineup.length).toFixed(1)
+    : '—';
+
+  const kpiHtml = [
+    {v:avgICPJ+'%', l:'ICPJ% moyen', sub:'saison', col:'var(--amber)'},
+    {v:bestPl?bestPl.nom.split(' ').slice(-1)[0]:'—', l:'Meilleur ICPJ%', sub:bestPl?f2(bestPl.pct)+'%':'', col:'#6DD4A0'},
+    {v:riskPl, l:'Joueurs <30%', sub:'ICPJ critique', col:'#F08080'},
+    {v:avgLive, l:'Note Live moy.', sub:'match vs '+curAdv, col:'var(--teal2)'},
+    {v:totDanger, l:'Actions dangereuses', sub:'non Sofascore', col:'#E63946'},
+    {v:liveState.actions.length, l:'Actions taguées', sub:'total match Live', col:'var(--gray)'},
+  ].map(k=>`
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:1rem;text-align:center">
+      <div style="font-size:1.7rem;font-weight:900;color:${k.col}">${k.v}</div>
+      <div style="font-size:11px;font-weight:700;color:var(--white);margin-top:3px">${k.l}</div>
+      <div style="font-size:10px;color:var(--gray)">${k.sub}</div>
+    </div>`).join('');
+
+  // ── Player table ──
+  const playersForTable = merged.length ? merged : liveState.lineup.map((_,i)=>({
+    nom:liveState.lineup[i].nom, poste:liveState.lineup[i].poste,
+    pct:null, icpj:null, sofa:null, ecart:null,
+    liveRating:calcLiveRating(i).rating,
+    danger:liveState.actions.filter(a=>a.playerIdx===i&&a.category==='danger').length,
+    def:liveState.actions.filter(a=>a.playerIdx===i&&a.category==='defense').length,
+    possNeg:liveState.actions.filter(a=>a.playerIdx===i&&a.category==='poss_neg').length,
+  }));
+
+  const col = v => v===null?'var(--gray)':v>=7?'#6DD4A0':v>=5?'var(--teal2)':v>=3?'var(--amber)':'#F08080';
+  const prio = p => {
+    if(p.pct!==null && p.pct>=60 && p.liveRating>=6) return {label:'Titulaire ✓',cls:'priority-ok'};
+    if(p.pct!==null && p.pct<30) return {label:'Critique',cls:'priority-urgent'};
+    if(p.liveRating!==null && p.liveRating<5) return {label:'À corriger',cls:'priority-watch'};
+    return {label:'Rotation',cls:'priority-watch'};
+  };
+
+  const playerRowsHtml = playersForTable.map(p=>{
+    const pr = prio(p);
+    return `<div class="db-player-row">
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--white)">${p.nom}</div>
+        <div style="font-size:9px;color:var(--gray)">${p.poste}</div>
+      </div>
+      <div style="text-align:center;font-weight:700;color:${p.pct!==null?col(p.pct/10):'var(--gray)'}">${p.pct!==null?f2(p.pct)+'%':'—'}</div>
+      <div style="text-align:center;font-weight:700;color:${p.sofa?'var(--amber)':'var(--gray)'}">${p.sofa?f2(p.sofa):'—'}</div>
+      <div style="text-align:center;font-weight:700;color:${p.liveRating?col(p.liveRating):'var(--gray)'}">${p.liveRating?f2(p.liveRating):'—'}</div>
+      <div style="text-align:center">
+        ${p.danger?`<span style="color:#E63946;font-weight:700">⚡${p.danger}</span>`:'<span style="color:var(--gray)">—</span>'}
+      </div>
+      <div style="text-align:center">
+        ${p.def?`<span style="color:var(--teal2);font-weight:700">🛡${p.def}</span>`:'<span style="color:var(--gray)">—</span>'}
+      </div>
+      <div><span class="db-badge ${pr.cls}">${pr.label}</span></div>
+    </div>`;
+  }).join('');
+
+  // ── Action priorities ──
+  const urgentActions = [];
+  if(hasICPJ){
+    const worstTact = calcData.filter(p=>p.itact<3).map(p=>p.nom);
+    if(worstTact.length) urgentActions.push({
+      col:'#E63946',
+      title:`Correction tactique urgente — ${worstTact.join(', ')}`,
+      detail:'ITact < 3/10. Programme de périodisation tactique à lancer cette semaine. Voir onglet ⑥.'
+    });
+    const worstMen = calcData.filter(p=>p.imen<3).map(p=>p.nom);
+    if(worstMen.length) urgentActions.push({
+      col:'#F4A261',
+      title:`Gestion disciplinaire — ${worstMen.join(', ')}`,
+      detail:'IMen < 3/10. Cartons et fautes en excès. Entretien individuel urgent avant le prochain match.'
+    });
+  }
+  if(hasLive){
+    const dangerSum = liveState.actions.filter(a=>a.category==='danger').length;
+    if(dangerSum<3) urgentActions.push({
+      col:'#E63946',
+      title:'Renforcement offensif collectif',
+      detail:`Seulement ${dangerSum} action(s) dangereuse(s) contre ${curAdv}. Travail de finition et d'appels en profondeur avant ${nextAdv}.`
+    });
+  }
+  urgentActions.push({
+    col:'#0E7C7B',
+    title:'Recalcul ICPJ après 3 matchs',
+    detail:'Mettre à jour les statistiques Sofascore et relancer le calcul ICPJ dans l\'application pour suivre la progression.'
+  });
+
+  const actionsHtml = urgentActions.map((a,i)=>`
+    <div class="action-priority">
+      <div class="ap-num" style="background:${a.col}">${i+1}</div>
+      <div class="ap-txt">
+        <strong>${a.title}</strong>
+        <span>${a.detail}</span>
+      </div>
+    </div>`).join('');
+
+  // ── Actors table ──
+  const actorsHtml = `
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead>
+          <tr style="background:var(--mid)">
+            <th style="padding:8px 12px;text-align:left;color:var(--teal2);font-size:10px;letter-spacing:.06em">ACTEUR</th>
+            <th style="padding:8px 12px;text-align:left;color:var(--teal2);font-size:10px;letter-spacing:.06em">RÔLE</th>
+            <th style="padding:8px 12px;text-align:left;color:var(--teal2);font-size:10px;letter-spacing:.06em">INFORMATION CLÉ</th>
+            <th style="padding:8px 12px;text-align:left;color:var(--teal2);font-size:10px;letter-spacing:.06em">ACTION REQUISE</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${[
+            {acteur:'Entraîneur',role:'Sélection & tactique',
+             info:`ICPJ moy. ${avgICPJ}% · Meilleur : ${bestPl?bestPl.nom:'—'} · ${riskPl} joueur(s) critiques`,
+             action:'Revoir les consignes tactiques + plan de jeu vs '+nextAdv},
+            {acteur:'Préparateur physique',role:'Condition physique',
+             info:`Actions dangereuses : ${totDanger} · Pressing : ${liveState.actions.filter(a=>a.category==='pressing').length}`,
+             action:'Programme de récupération + renforcement spécifique ciblé'},
+            {acteur:'Directeur administratif',role:'Gestion contractuelle',
+             info:bestPl?`${bestPl.nom} — ICPJ ${f2(bestPl.pct)}% — actif stratégique prioritaire`:'Voir rapport ICPJ',
+             action:'Vérifier les contrats des joueurs top ICPJ avant fin de saison'},
+            {acteur:'Joueurs',role:'Performance individuelle',
+             info:'Note Live + ICPJ disponibles dans l\'application Dcheira Score',
+             action:'Consulter la fiche individuelle + programme de correction personnalisé'},
+            {acteur:'Analyste vidéo',role:'Analyse LongoMatch',
+             info:`${liveState.actions.length} actions taguées à exporter (Excel disponible)`,
+             action:'Taguer les séquences prioritaires : pressing, erreurs défensives, transitions'},
+          ].map((r,i)=>`
+            <tr style="border-bottom:1px solid var(--border);background:${i%2===0?'var(--card)':'rgba(255,255,255,.02)'}">
+              <td style="padding:8px 12px;font-weight:700;color:var(--white)">${r.acteur}</td>
+              <td style="padding:8px 12px;color:var(--gray)">${r.role}</td>
+              <td style="padding:8px 12px;color:#C8D8E4">${r.info}</td>
+              <td style="padding:8px 12px;color:var(--teal2)">${r.action}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>`;
+
+  // ── RENDER ──
+  document.getElementById('dashboard-content').innerHTML = `
+    <div id="dashboard-printable">
+
+      <!-- TITRE -->
+      <div style="background:linear-gradient(135deg,var(--navy),var(--mid));border:1px solid var(--teal);border-radius:14px;padding:1.25rem 1.5rem;margin-bottom:1.25rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem">
+          <div>
+            <div style="font-size:11px;color:var(--gray);letter-spacing:.08em;font-weight:700">OLYMPIQUE DCHEIRA · BOTOLA PRO 2025/2026</div>
+            <div style="font-size:20px;font-weight:900;color:var(--amber);margin-top:2px">Tableau de bord Performance — Dcheira Score</div>
+            <div style="font-size:12px;color:var(--gray);margin-top:4px">Généré le ${today} · Match analysé : OD vs ${curAdv} · Prochain : OD vs ${nextAdv}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:11px;color:var(--gray)">GASSAB Ikram · Master EMS</div>
+            <div style="font-size:11px;color:var(--gray)">ICPJ = 0,20×IPhys + 0,30×ITact + 0,40×ITech + 0,10×IMen</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.75rem;margin-bottom:1.25rem">
+        ${kpiHtml}
+      </div>
+
+      <!-- PLAYERS TABLE -->
+      <div class="db-section">
+        <div class="db-section-header">
+          <div class="db-section-title">👥 Données joueurs — ICPJ Sofascore + Observation Live</div>
+          <span style="font-size:11px;color:var(--gray)">${today}</span>
+        </div>
+        <div class="db-section-body" style="padding:.5rem 0">
+          <div class="db-player-row header">
+            <div>Joueur</div><div style="text-align:center">ICPJ%</div>
+            <div style="text-align:center">Sofa</div><div style="text-align:center">Live</div>
+            <div style="text-align:center">Danger</div><div style="text-align:center">Déf.</div>
+            <div>Statut</div>
+          </div>
+          ${playerRowsHtml}
+        </div>
+      </div>
+
+      <!-- ACTIONS PRIORITAIRES -->
+      <div class="db-section">
+        <div class="db-section-header">
+          <div class="db-section-title">🎯 Actions prioritaires — Semaine avant ${nextAdv}</div>
+          <span style="font-size:11px;color:var(--red);font-weight:700">${urgentActions.length} priorité(s)</span>
+        </div>
+        <div class="db-section-body">${actionsHtml}</div>
+      </div>
+
+      <!-- ACTEURS -->
+      <div class="db-section">
+        <div class="db-section-header">
+          <div class="db-section-title">📋 Information par acteur — À partager</div>
+        </div>
+        <div class="db-section-body" style="padding:0">${actorsHtml}</div>
+      </div>
+
+      <!-- FOOTER -->
+      <div style="text-align:center;padding:.75rem;font-size:11px;color:var(--gray);border-top:1px solid var(--border);margin-top:1rem">
+        Dcheira Score v4 · Application développée dans le cadre du PFE — GASSAB Ikram · Pr. CHAKIR Kamal · Master EMS 2025/2026
+        · Source données : Sofascore.com + Observation terrain directe · Méthode : ICPJ (Hughes 2002) + Periodização Tática (Frade, Porto)
+      </div>
+    </div>
+  `;
+  toast('✓ Tableau de bord généré');
+}
+
+function printDashboard(){
+  const content = document.getElementById('dashboard-printable');
+  if(!content){ toast('⚠ Générez d\'abord le tableau de bord'); return; }
+  window.print();
+}
+
+function exportDashboardExcel(){
+  if(!calcData.length && !liveState.actions.length){
+    toast('⚠ Pas de données à exporter'); return;
+  }
+  const f2 = n=>(+n).toFixed(2);
+  const today = new Date().toLocaleDateString('fr-FR');
+  const curAdv  = document.getElementById('adv-name')?.value||'—';
+  const nextAdv = document.getElementById('next-adv')?.value||'—';
+
+  const rows = [
+    ['TABLEAU DE BORD — Olympique Dcheira · Dcheira Score','','','','','','',''],
+    [`Généré le ${today} · Match : OD vs ${curAdv} · Prochain : OD vs ${nextAdv}`,'','','','','','',''],
+    ['Formule : ICPJ = 0,20×IPhys + 0,30×ITact + 0,40×ITech + 0,10×IMen','','','','','','',''],
+    [''],
+    ['JOUEUR','POSTE','ICPJ%','ICPJ/10','SOFA','ÉCART','NOTE LIVE','STATUT'],
+  ];
+
+  const data = calcData.length ? calcData : liveState.lineup.map((_,i)=>({
+    nom:liveState.lineup[i].nom, poste:liveState.lineup[i].poste,
+    pct:null,icpj:null,sofa:null,ecart:null
+  }));
+
+  data.forEach(p=>{
+    const liveIdx = liveState.lineup.findIndex(pl=>pl.nom===p.nom);
+    const lr = liveIdx>=0 ? calcLiveRating(liveIdx).rating : null;
+    const statut = p.pct>=60&&lr>=6?'Titulaire recommandé':p.pct<30?'Critique — programme correction':lr<5?'À surveiller':'Rotation';
+    rows.push([
+      p.nom, p.poste,
+      p.pct!==null?+f2(p.pct):'—',
+      p.icpj!==null?+f2(p.icpj):'—',
+      p.sofa||'—',
+      p.ecart!==null?+f2(p.ecart):'—',
+      lr!==null?+f2(lr):'—',
+      statut,
+    ]);
+  });
+
+  rows.push(['']);
+  rows.push(['ACTIONS LIVE','MINUTE','JOUEUR','ACTION','CATÉGORIE']);
+  liveState.actions.forEach(a=>{
+    rows.push(['',a.minute,a.playerName,a.label,a.category]);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:25},{wch:8},{wch:9},{wch:9},{wch:8},{wch:8},{wch:10},{wch:25}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Tableau de bord');
+  XLSX.writeFile(wb, `tableau_bord_OD_${today.replace(/\//g,'-')}.xlsx`);
+  toast('✓ Tableau de bord Excel exporté');
+}
+// ══════════════════════════════════════════════════════
+// END CONSIGNES & DASHBOARD
+// ══════════════════════════════════════════════════════
+
+</script>
+</body>
+</html>
